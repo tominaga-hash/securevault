@@ -1,0 +1,3298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SecureVault">
+<meta name="theme-color" content="#007AFF">
+<title>SecureVault</title>
+<link rel="manifest" href='data:application/manifest+json;charset=utf-8,{"name":"SecureVault","short_name":"SecureVault","display":"standalone","background_color":"%23ffffff","theme_color":"%23007AFF","start_url":".","icons":[{"src":"data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22%3E%3Crect width=%22192%22 height=%22192%22 rx=%2240%22 fill=%22%23007AFF%22/%3E%3Cpath d=%22M96 32 L48 48 V96 c0 32 22 56 48 64 26-8 48-32 48-64 V48 Z%22 fill=%22white%22/%3E%3Crect x=%2272%22 y=%2280%22 width=%2248%22 height=%2240%22 rx=%226%22 fill=%22%23007AFF%22/%3E%3Cpath d=%22M82 80 v-12 a14 14 0 0 1 28 0 v12%22 stroke=%22%23007AFF%22 stroke-width=%228%22 fill=%22none%22/%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}'>
+<link rel="apple-touch-icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="%23007AFF"/><path d="M96 32 L48 48 V96 c0 32 22 56 48 64 26-8 48-32 48-64 V48 Z" fill="white"/><rect x="72" y="80" width="48" height="40" rx="6" fill="%23007AFF"/><path d="M82 80 v-12 a14 14 0 0 1 28 0 v12" stroke="%23007AFF" stroke-width="8" fill="none"/></svg>'>
+<style>
+/* ==============================================================
+   SecureVault — iPhone PWA Password Manager
+   Single-file standalone app
+   ============================================================== */
+:root {
+  --ios-blue: #007AFF;
+  --ios-green: #34C759;
+  --ios-red: #FF3B30;
+  --ios-orange: #FF9500;
+  --ios-yellow: #FFCC00;
+  --ios-purple: #AF52DE;
+  --ios-pink: #FF2D55;
+  --ios-teal: #5AC8FA;
+  --ios-indigo: #5856D6;
+  --ios-gray: #8E8E93;
+  --ios-gray2: #AEAEB2;
+  --ios-gray3: #C7C7CC;
+  --ios-gray4: #D1D1D6;
+  --ios-gray5: #E5E5EA;
+  --ios-gray6: #F2F2F7;
+  --bg: #F2F2F7;
+  --bg-elev: #FFFFFF;
+  --label: #000000;
+  --label-secondary: #3C3C43;
+  --label-tertiary: #8E8E93;
+  --separator: rgba(60,60,67,0.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --bg-elev: #1C1C1E;
+    --label: #FFFFFF;
+    --label-secondary: #EBEBF5;
+    --label-tertiary: #98989F;
+    --separator: rgba(84,84,88,0.55);
+    --ios-gray5: #2C2C2E;
+    --ios-gray6: #1C1C1E;
+    --ios-gray4: #38383A;
+  }
+}
+[data-theme="light"] {
+  --bg: #F2F2F7; --bg-elev: #FFFFFF; --label: #000;
+  --label-secondary: #3C3C43; --label-tertiary: #8E8E93;
+  --separator: rgba(60,60,67,0.18);
+  --ios-gray5: #E5E5EA; --ios-gray6: #F2F2F7; --ios-gray4: #D1D1D6;
+}
+[data-theme="dark"] {
+  --bg: #000000; --bg-elev: #1C1C1E; --label: #FFFFFF;
+  --label-secondary: #EBEBF5; --label-tertiary: #98989F;
+  --separator: rgba(84,84,88,0.55);
+  --ios-gray5: #2C2C2E; --ios-gray6: #1C1C1E; --ios-gray4: #38383A;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button, input, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.screen {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+.body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 20px;
+}
+.body::-webkit-scrollbar { display: none; }
+/* Navbar */
+.navbar {
+  flex: 0 0 auto;
+  padding: max(env(safe-area-inset-top), 16px) 16px 8px;
+  background: var(--bg);
+  position: sticky; top: 0; z-index: 5;
+}
+.nav-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 44px;
+  gap: 8px;
+}
+.nav-btn {
+  color: var(--ios-blue);
+  font-size: 17px;
+  background: none; border: 0;
+  padding: 8px 4px;
+  cursor: pointer;
+  font-weight: 400;
+}
+.nav-btn:disabled { color: var(--ios-gray); cursor: default; }
+.nav-btn.bold { font-weight: 600; }
+.nav-title {
+  font-size: 17px; font-weight: 600;
+  flex: 1; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nav-spacer { width: 50px; flex: 0 0 auto; }
+h1.large {
+  font-size: 34px; font-weight: 700;
+  margin: 0; padding: 4px 0 8px;
+  letter-spacing: -0.02em;
+}
+/* Search */
+.search-bar {
+  background: rgba(118,118,128,0.12);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex; align-items: center; gap: 6px;
+  margin: 4px 0 8px;
+}
+.search-bar input {
+  border: 0; background: transparent; outline: none;
+  font-size: 17px; flex: 1;
+  color: var(--label);
+}
+.search-bar input::placeholder { color: var(--label-tertiary); }
+/* Chips */
+.chips {
+  display: flex; gap: 8px; overflow-x: auto;
+  padding: 4px 0 8px;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto;
+  background: var(--ios-gray5);
+  color: var(--label);
+  padding: 7px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.15s;
+  white-space: nowrap;
+  border: 0;
+}
+.chip.active {
+  background: var(--ios-blue); color: white;
+}
+/* Section header */
+.section-header {
+  text-transform: uppercase;
+  color: var(--label-tertiary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 18px 32px 6px;
+  letter-spacing: 0.02em;
+}
+/* List group */
+.list-group {
+  background: var(--bg-elev);
+  margin: 0 16px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.list-row {
+  display: flex; align-items: center;
+  padding: 11px 16px;
+  gap: 12px;
+  border-bottom: 0.5px solid var(--separator);
+  cursor: pointer;
+  transition: background 0.1s;
+  background: var(--bg-elev);
+  border: 0; width: 100%;
+  text-align: left;
+  color: var(--label);
+}
+.list-row:last-child { border-bottom: 0; }
+.list-row:active { background: var(--ios-gray5); }
+.row-icon {
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 14px;
+  flex: 0 0 auto;
+  text-transform: uppercase;
+}
+.row-content {
+  flex: 1 1 auto; min-width: 0;
+}
+.row-title {
+  font-size: 17px;
+  color: var(--label);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px;
+}
+.row-sub {
+  font-size: 14px; color: var(--label-tertiary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-top: 2px;
+}
+.chevron {
+  width: 8px; height: 12px;
+  flex: 0 0 auto;
+  color: var(--ios-gray3);
+}
+.star { color: var(--ios-yellow); font-size: 14px; }
+/* Tab bar */
+.tabbar {
+  flex: 0 0 auto;
+  height: calc(50px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+}
+[data-theme="dark"] .tabbar, @media (prefers-color-scheme: dark) {}
+@media (prefers-color-scheme: dark) {
+  .tabbar { background: rgba(28,28,30,0.85); }
+}
+[data-theme="dark"] .tabbar { background: rgba(28,28,30,0.85); }
+[data-theme="light"] .tabbar { background: rgba(255,255,255,0.85); }
+.tab {
+  flex: 1 1 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: var(--label-tertiary);
+  font-size: 10px; font-weight: 500;
+  cursor: pointer; gap: 2px;
+  background: none; border: 0;
+  padding: 4px 0;
+}
+.tab.active { color: var(--ios-blue); }
+.tab svg { width: 26px; height: 26px; }
+/* Buttons */
+.btn-primary {
+  background: var(--ios-blue); color: white;
+  border: 0; padding: 14px 18px;
+  border-radius: 12px; font-size: 17px; font-weight: 600;
+  width: 100%; cursor: pointer;
+}
+.btn-primary:disabled { opacity: 0.4; }
+.btn-secondary {
+  background: var(--ios-gray5); color: var(--ios-blue);
+  border: 0; padding: 14px 18px;
+  border-radius: 12px; font-size: 17px; font-weight: 600;
+  width: 100%; cursor: pointer;
+}
+.btn-danger {
+  background: rgba(255,59,48,0.12); color: var(--ios-red);
+  border: 0; padding: 14px 18px;
+  border-radius: 12px; font-size: 17px; font-weight: 600;
+  width: 100%; cursor: pointer;
+}
+/* Form */
+.form-group { margin: 0 16px 16px; }
+.form-label {
+  font-size: 13px; color: var(--label-tertiary);
+  text-transform: uppercase; letter-spacing: 0.02em;
+  padding: 12px 16px 6px;
+}
+.form-card {
+  background: var(--bg-elev);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.form-row {
+  display: flex; align-items: center;
+  padding: 11px 16px;
+  border-bottom: 0.5px solid var(--separator);
+  gap: 10px;
+  min-height: 44px;
+}
+.form-row:last-child { border-bottom: 0; }
+.form-row .label {
+  font-size: 16px;
+  flex: 0 0 auto;
+  width: 92px;
+  color: var(--label);
+}
+.form-row input, .form-row textarea, .form-row select {
+  flex: 1;
+  border: 0; background: transparent; outline: none;
+  font-size: 16px;
+  color: var(--label);
+  padding: 0;
+  resize: none;
+}
+.form-row textarea { min-height: 60px; padding-top: 4px; }
+.form-row input::placeholder, .form-row textarea::placeholder {
+  color: var(--label-tertiary);
+}
+/* Detail card */
+.detail-card {
+  background: var(--bg-elev);
+  margin: 0 16px 16px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.detail-row {
+  display: flex; align-items: flex-start; padding: 12px 16px;
+  border-bottom: 0.5px solid var(--separator); gap: 12px;
+}
+.detail-row:last-child { border-bottom: 0; }
+.detail-label { color: var(--label-tertiary); font-size: 13px; flex: 0 0 auto; width: 92px; padding-top: 2px; }
+.detail-value { flex: 1; font-size: 16px; word-break: break-all; color: var(--label); }
+.detail-value.mono { font-family: "SF Mono", Menlo, monospace; letter-spacing: 0.04em; }
+.copy-btn {
+  color: var(--ios-blue); background: none; border: 0;
+  font-size: 14px; cursor: pointer; padding: 4px 6px;
+  flex: 0 0 auto;
+}
+.password-mask {
+  font-family: "SF Mono", Menlo, monospace;
+  letter-spacing: 0.2em;
+  user-select: none;
+}
+.detail-icon-large {
+  width: 64px; height: 64px;
+  border-radius: 16px;
+  color: white; font-weight: 700; font-size: 26px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 12px auto 8px;
+  text-transform: uppercase;
+}
+.detail-title {
+  text-align: center; font-size: 22px; font-weight: 600; margin: 0;
+}
+.detail-sub {
+  text-align: center; color: var(--label-tertiary); font-size: 14px; margin: 2px 0 16px;
+}
+/* TOTP */
+.totp-card {
+  background: var(--bg-elev);
+  margin: 0 16px 16px;
+  border-radius: 12px; padding: 18px;
+  display: flex; align-items: center; gap: 16px;
+}
+.totp-code {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 30px; font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ios-blue);
+}
+.ring { width: 50px; height: 50px; transform: rotate(-90deg); flex: 0 0 auto; }
+.ring circle { fill: none; stroke-width: 4; }
+.ring .bg-ring { stroke: var(--ios-gray5); }
+.ring .fg-ring { stroke: var(--ios-blue); transition: stroke-dashoffset 1s linear; stroke-linecap: round; }
+/* Lock screen */
+.lock-screen {
+  background: linear-gradient(180deg, #4a90e2 0%, #1e3c72 100%);
+  color: white;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+  height: 100%; flex: 1;
+  padding: max(80px, env(safe-area-inset-top) + 60px) 28px max(48px, env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+}
+.lock-screen .logo {
+  width: 88px; height: 88px;
+  background: rgba(255,255,255,0.16);
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+  backdrop-filter: blur(20px);
+}
+.lock-screen h2 {
+  font-size: 32px; font-weight: 700; margin: 8px 0 4px; letter-spacing: -0.02em;
+}
+.lock-screen .sub { color: rgba(255,255,255,0.7); font-size: 15px; margin: 0; }
+.lock-input {
+  width: 100%;
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: white;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 17px;
+  margin-bottom: 12px;
+  text-align: center;
+  outline: none;
+}
+.lock-input::placeholder { color: rgba(255,255,255,0.55); }
+.lock-input.error { border-color: var(--ios-red); animation: shake 0.4s; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.lock-bottom { width: 100%; }
+.lock-btn {
+  background: white; color: var(--ios-blue);
+  border: 0; padding: 14px 18px;
+  border-radius: 12px; font-size: 17px; font-weight: 600;
+  width: 100%; cursor: pointer;
+}
+.lock-btn:disabled { opacity: 0.6; }
+.lock-actions { display: flex; justify-content: center; margin-top: 16px; font-size: 14px; }
+.lock-actions a { color: rgba(255,255,255,0.85); cursor: pointer; }
+/* Toggle */
+.toggle {
+  width: 51px; height: 31px;
+  background: var(--ios-gray4);
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex: 0 0 auto;
+  border: 0;
+}
+.toggle.on { background: var(--ios-green); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 27px; height: 27px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { left: 22px; }
+/* Slider row */
+.slider-row {
+  display: flex; align-items: center;
+  padding: 12px 16px; gap: 12px;
+}
+.slider-row .label { font-size: 16px; flex: 0 0 auto; }
+.slider-row input[type=range] { flex: 1; accent-color: var(--ios-blue); }
+.slider-row .val { font-size: 16px; min-width: 32px; text-align: right; color: var(--label-tertiary); }
+/* Generator */
+.generator-display {
+  background: var(--bg-elev);
+  margin: 16px;
+  border-radius: 12px;
+  padding: 24px 18px;
+  text-align: center;
+}
+.generator-display .pwd {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 22px; font-weight: 500;
+  word-break: break-all;
+  line-height: 1.4;
+  margin-bottom: 14px;
+  min-height: 60px;
+  color: var(--label);
+  user-select: all;
+}
+.generator-display .pwd .upper { color: var(--ios-purple); }
+.generator-display .pwd .num { color: var(--ios-blue); }
+.generator-display .pwd .sym { color: var(--ios-red); }
+.gen-actions { display: flex; gap: 8px; }
+.gen-actions button {
+  flex: 1;
+  background: var(--ios-blue); color: white;
+  border: 0; padding: 11px; border-radius: 10px;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer;
+}
+.gen-actions button.secondary {
+  background: var(--ios-gray5); color: var(--ios-blue);
+}
+/* Strength bar */
+.strength {
+  display: flex; gap: 4px; margin: 8px 0;
+}
+.strength .seg {
+  flex: 1; height: 5px; background: var(--ios-gray5); border-radius: 3px;
+}
+.strength .seg.f1 { background: var(--ios-red); }
+.strength .seg.f2 { background: var(--ios-orange); }
+.strength .seg.f3 { background: var(--ios-yellow); }
+.strength .seg.f4 { background: #6abf69; }
+.strength .seg.f5 { background: var(--ios-green); }
+.bar-mini {
+  width: 36px; height: 5px;
+  border-radius: 3px;
+  background: var(--ios-gray5);
+  flex: 0 0 auto;
+}
+.bar-mini.b1 { background: var(--ios-red); }
+.bar-mini.b2 { background: var(--ios-orange); }
+.bar-mini.b3 { background: var(--ios-yellow); }
+.bar-mini.b4 { background: #6abf69; }
+.bar-mini.b5 { background: var(--ios-green); }
+/* Audit */
+.score-card {
+  margin: 8px 16px 16px;
+  color: white;
+  padding: 24px;
+  border-radius: 16px;
+  text-align: center;
+}
+.score-card.good { background: linear-gradient(135deg, #34C759, #30B0C7); }
+.score-card.warn { background: linear-gradient(135deg, #FF9500, #FF3B30); }
+.score-card.bad  { background: linear-gradient(135deg, #FF3B30, #AF52DE); }
+.score-card .score { font-size: 64px; font-weight: 800; line-height: 1; margin: 4px 0; }
+.score-card .label-top, .score-card .label-bot { opacity: 0.92; font-size: 14px; }
+.audit-summary { display: flex; margin: 0 16px 16px; gap: 8px; }
+.audit-summary .stat {
+  flex: 1; background: var(--bg-elev);
+  border-radius: 12px; padding: 12px 8px; text-align: center;
+}
+.audit-summary .stat .num { font-size: 28px; font-weight: 700; line-height: 1; }
+.audit-summary .stat .num.warn { color: var(--ios-orange); }
+.audit-summary .stat .num.bad { color: var(--ios-red); }
+.audit-summary .stat .num.ok { color: var(--ios-green); }
+.audit-summary .stat .lbl { font-size: 11px; color: var(--label-tertiary); margin-top: 4px; }
+.badge {
+  display: inline-block; font-size: 11px; padding: 2px 7px;
+  border-radius: 6px; color: white; margin-left: 6px;
+  vertical-align: middle; font-weight: 500;
+}
+.badge.weak { background: var(--ios-red); }
+.badge.reuse { background: var(--ios-orange); }
+.badge.old { background: var(--ios-yellow); color: #000; }
+/* Modal */
+.modal-bg {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 100;
+  display: flex; align-items: flex-end;
+  animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.sheet {
+  background: var(--bg);
+  width: 100%;
+  max-height: 92%;
+  border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column;
+  animation: slideUp 0.25s;
+  overflow: hidden;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet .body { padding-bottom: max(env(safe-area-inset-bottom), 16px); }
+/* Toast */
+.toast {
+  position: absolute;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  background: rgba(0,0,0,0.9);
+  color: white; padding: 10px 16px;
+  border-radius: 22px; font-size: 13px;
+  display: flex; align-items: center; gap: 8px;
+  z-index: 200;
+  animation: toastIn 0.2s;
+}
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.toast.success { background: rgba(52,199,89,0.95); }
+.toast.error { background: rgba(255,59,48,0.95); }
+/* Setup screen */
+.setup-screen {
+  flex: 1; display: flex; flex-direction: column;
+  padding: max(60px, env(safe-area-inset-top) + 40px) 24px 24px;
+  background: var(--bg);
+}
+.setup-screen .step-icon {
+  width: 72px; height: 72px;
+  border-radius: 18px;
+  background: var(--ios-blue); color: white;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+}
+.setup-screen h2 { text-align: center; margin: 0 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.setup-screen .desc { text-align: center; color: var(--label-tertiary); font-size: 15px; line-height: 1.45; margin: 0 0 28px; }
+.setup-screen .input-card {
+  background: var(--bg-elev);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.setup-screen .input-card input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 0; outline: none; background: transparent;
+  font-size: 17px;
+  color: var(--label);
+  border-bottom: 0.5px solid var(--separator);
+}
+.setup-screen .input-card input:last-child { border-bottom: 0; }
+.setup-screen .err {
+  color: var(--ios-red); font-size: 13px; padding: 0 8px 12px; text-align: center;
+}
+.setup-screen .spacer { flex: 1; }
+/* Settings rows */
+.setting-row .right {
+  color: var(--label-tertiary); font-size: 15px;
+  display: flex; align-items: center; gap: 4px;
+  margin-left: auto;
+}
+/* Helpers */
+.empty {
+  text-align: center; color: var(--label-tertiary);
+  padding: 60px 24px; font-size: 15px;
+}
+.empty .big-icon {
+  width: 80px; height: 80px;
+  margin: 0 auto 16px;
+  color: var(--ios-gray3);
+}
+/* Privacy screen overlay (when app inactive) */
+.privacy-overlay {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+.privacy-overlay .lock-emoji { font-size: 48px; }
+.privacy-overlay .name { font-size: 20px; font-weight: 600; }
+/* Hide scrollbars on form */
+.form-card input { -webkit-text-fill-color: var(--label); }
+/* Icon button */
+.icon-btn {
+  background: none; border: 0;
+  color: var(--ios-blue);
+  cursor: pointer;
+  padding: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+/* Action sheet (alert) */
+.alert {
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(20px);
+  margin: auto;
+  width: 270px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+[data-theme="dark"] .alert,
+@media (prefers-color-scheme: dark) {
+  .alert { background: rgba(40,40,42,0.95); }
+}
+.alert-body {
+  padding: 18px 16px 16px; text-align: center;
+}
+.alert-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.alert-msg { font-size: 13px; color: var(--label-secondary); }
+.alert-btns { display: flex; border-top: 0.5px solid var(--separator); }
+.alert-btn {
+  flex: 1; padding: 11px; border: 0; background: none;
+  font-size: 17px; color: var(--ios-blue); cursor: pointer;
+}
+.alert-btn.destructive { color: var(--ios-red); }
+.alert-btn.bold { font-weight: 600; }
+.alert-btn + .alert-btn { border-left: 0.5px solid var(--separator); }
+.alert-bg {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 300;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+/* Animations */
+.fade-in { animation: fadeIn 0.2s; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ==============================================================
+   SecureVault — Implementation
+   ============================================================== */
+
+// ---------- Constants ----------
+const STORAGE_KEY = 'securevault_v1';
+const SETTINGS_KEY = 'securevault_settings_v1';
+const PBKDF2_ITER = 100000;
+const VERSION = '1.0.0';
+
+// ---------- DOM helpers ----------
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (v === false || v == null) continue;
+    else if (v === true) e.setAttribute(k, '');
+    else e.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+function svg(path, opts = {}) {
+  const w = opts.size || 24;
+  return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="${opts.fill || 'none'}" stroke="${opts.stroke || 'currentColor'}" stroke-width="${opts.sw || 2}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
+// ---------- Crypto ----------
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.byteLength; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function b64ToBuf(b64) {
+  const s = atob(b64);
+  const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes.buffer;
+}
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt, iterations: PBKDF2_ITER, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+async function encryptVault(key, plainObj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder();
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    enc.encode(JSON.stringify(plainObj))
+  );
+  return { iv: bufToB64(iv), ct: bufToB64(ciphertext) };
+}
+async function decryptVault(key, blob) {
+  const iv = new Uint8Array(b64ToBuf(blob.iv));
+  const ct = b64ToBuf(blob.ct);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ---------- TOTP ----------
+function base32ToBytes(s) {
+  s = s.replace(/=+$/,'').replace(/\s/g,'').toUpperCase();
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of s) {
+    const i = alpha.indexOf(c);
+    if (i < 0) throw new Error('invalid base32');
+    bits += i.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.substr(i, 8), 2));
+  }
+  return new Uint8Array(bytes);
+}
+async function totp(secretB32, opts = {}) {
+  const period = opts.period || 30;
+  const digits = opts.digits || 6;
+  try {
+    const key = base32ToBytes(secretB32);
+    if (!key.length) return '------';
+    const counter = Math.floor(Date.now() / 1000 / period);
+    const buf = new ArrayBuffer(8);
+    const view = new DataView(buf);
+    view.setUint32(0, Math.floor(counter / 0x100000000));
+    view.setUint32(4, counter & 0xffffffff);
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
+    );
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, buf));
+    const offset = sig[sig.length - 1] & 0x0f;
+    const code = ((sig[offset] & 0x7f) << 24) |
+                 ((sig[offset+1] & 0xff) << 16) |
+                 ((sig[offset+2] & 0xff) << 8) |
+                  (sig[offset+3] & 0xff);
+    const mod = code % Math.pow(10, digits);
+    return mod.toString().padStart(digits, '0');
+  } catch(e) {
+    return '------';
+  }
+}
+
+// ---------- Password generator ----------
+const CHARSETS = {
+  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  lower: 'abcdefghijklmnopqrstuvwxyz',
+  num: '0123456789',
+  sym: '!@#$%^&*()-_=+[]{};:,.<>?/'
+};
+const AMBIGUOUS = '0OIl1';
+function randInt(max) {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0] % max;
+}
+function generatePassword(opts) {
+  let pool = '';
+  if (opts.upper) pool += CHARSETS.upper;
+  if (opts.lower) pool += CHARSETS.lower;
+  if (opts.num) pool += CHARSETS.num;
+  if (opts.sym) pool += CHARSETS.sym;
+  if (opts.exclAmb) pool = pool.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+  if (!pool) return '';
+  let pwd = '';
+  for (let i = 0; i < opts.length; i++) pwd += pool[randInt(pool.length)];
+  // Ensure at least one of each enabled set when length allows
+  if (opts.length >= 4) {
+    let arr = pwd.split('');
+    const sets = [];
+    if (opts.upper) sets.push(CHARSETS.upper);
+    if (opts.lower) sets.push(CHARSETS.lower);
+    if (opts.num) sets.push(CHARSETS.num);
+    if (opts.sym) sets.push(CHARSETS.sym);
+    sets.forEach((s, idx) => {
+      let setPool = s;
+      if (opts.exclAmb) setPool = setPool.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+      if (!arr.some(ch => setPool.includes(ch))) {
+        const pos = randInt(opts.length);
+        arr[pos] = setPool[randInt(setPool.length)];
+      }
+    });
+    pwd = arr.join('');
+  }
+  return pwd;
+}
+const WORDLIST = [
+  'apple','river','stone','cloud','spark','tiger','plant','bread','smile','glass',
+  'water','light','green','silver','happy','quiet','storm','candy','field','music',
+  'beach','dream','flame','frost','pearl','grape','honey','metal','ocean','quick',
+  'piano','royal','sunny','tower','vivid','wheat','bloom','crisp','deer','eagle',
+  'forest','glow','hawk','iron','jade','knot','lemon','maple','novel','opal',
+  'plum','quartz','rose','sage','tide','urban','vine','wave','xenon','yarn',
+  'zebra','amber','brisk','coral','delta','emerald','fawn','gold','hill','indigo'
+];
+function generatePassphrase(words, sep) {
+  let out = [];
+  for (let i = 0; i < words; i++) out.push(WORDLIST[randInt(WORDLIST.length)]);
+  return out.join(sep || '-');
+}
+
+// ---------- Strength scoring (zxcvbn-lite) ----------
+const COMMON_PASSWORDS = new Set([
+  'password','123456','12345678','qwerty','111111','12345','abc123','1234567',
+  'password1','iloveyou','admin','welcome','monkey','dragon','master','letmein',
+  'sunshine','princess','passw0rd','football','baseball','superman','batman'
+]);
+function scorePassword(pw) {
+  if (!pw) return { score: 0, bits: 0, label: '未入力' };
+  if (COMMON_PASSWORDS.has(pw.toLowerCase())) return { score: 0, bits: 6, label: 'よくあるパスワード' };
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/[0-9]/.test(pw)) pool += 10;
+  if (/[^a-zA-Z0-9]/.test(pw)) pool += 32;
+  const bits = pw.length * Math.log2(Math.max(pool, 2));
+  // penalize repeating
+  const unique = new Set(pw).size;
+  const penalized = bits * (unique / pw.length);
+  let score, label;
+  if (penalized < 28) { score = 1; label = '弱い'; }
+  else if (penalized < 40) { score = 2; label = 'やや弱い'; }
+  else if (penalized < 60) { score = 3; label = '普通'; }
+  else if (penalized < 80) { score = 4; label = '強い'; }
+  else { score = 5; label = '非常に強い'; }
+  return { score, bits: Math.round(penalized), label };
+}
+
+// ---------- HIBP (Have I Been Pwned) breach check ----------
+// k-Anonymity: only the first 5 hex chars of the SHA-1 hash are sent.
+// The full password (and full hash) never leaves the device.
+async function sha1Hex(str) {
+  const buf = new TextEncoder().encode(str);
+  const h = await crypto.subtle.digest('SHA-1', buf);
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+const HIBP_CACHE = {}; // prefix -> { ts, body }
+const HIBP_TTL = 60 * 60 * 1000; // 1 hour
+async function checkHIBP(password) {
+  if (!password) return { count: 0 };
+  try {
+    const hash = await sha1Hex(password);
+    const prefix = hash.slice(0, 5);
+    const suffix = hash.slice(5);
+    let body;
+    const cached = HIBP_CACHE[prefix];
+    if (cached && (Date.now() - cached.ts) < HIBP_TTL) {
+      body = cached.body;
+    } else {
+      const res = await fetch('https://api.pwnedpasswords.com/range/' + prefix, {
+        headers: { 'Add-Padding': 'true' }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      body = await res.text();
+      HIBP_CACHE[prefix] = { ts: Date.now(), body };
+    }
+    for (const line of body.split(/\r?\n/)) {
+      const idx = line.indexOf(':');
+      if (idx < 0) continue;
+      const s = line.slice(0, idx).trim().toUpperCase();
+      const c = line.slice(idx+1).trim();
+      if (s === suffix) return { count: parseInt(c, 10) || 0 };
+    }
+    return { count: 0 };
+  } catch(e) {
+    return { count: -1, error: e.message };
+  }
+}
+
+// ---------- Recovery Code (12-word phrase) ----------
+const RECOVERY_WORDLIST = (
+  'acid acorn adobe agent alarm album alert alley alpha amber anchor angel anger ankle apple apron april arch arena armor arrow art ash atlas atom attic auto axis ' +
+  'baby badge bagel bake balm banana band bank barn base basil basin basket batch bath beach bead bean bear beat bed bee beef beer bell belt bench berry beta bike bill bird black blade blank blaze blend bless blind blink block bloom blue blush board boat body bolt bonus book boot born boss both box brace brain brake brave bread breeze brick bridge brief bright brisk broom brown brush bucket buddy bugle build bulb bunch burst butter button buzz ' +
+  'cabin cable cactus cake calm camel camera camp canal candy canoe canvas canyon cap card cargo carrot carve cash castle cat cave cedar cello cement chain chair chalk chance change chapel chapter chart chase cheap check cheese cherry chess chest chick chief chili chin chip choir chord chunk church cider cigar circle citrus civic claim clam clap class clay clean clear clerk clever click client cliff climb clinic clip cloak clock close cloth cloud clover club clue clutch coach coal coast coat coconut code coffee coin cold collar comb comet comic common compass cookie cool copper copy coral corn corner cosmic costume cotton couch counter craft crane crash cream credit creek crew crib crisp critic crop cross crown crumb crust crystal cube cup curve cushion cycle ' +
+  'daisy damage dance dare data dawn deal debate debt decade deck deep deer dental desert design desk dial diamond diary dice dig dim dinner dirt disc dish ditch dive dock doctor dodge dolphin domino donate donkey door double dough draft dragon drama draw dream dress drift drink drive drop drum duck dune dusk dust ' +
+  'eager eagle early earth east eat echo edge eel egg eight elbow elder elf elite elm email empty enemy energy engine enter envoy epoch equal erupt ether even event evil exact exam exit extra eye'
+).split(/\s+/).filter(Boolean);
+// dedupe just in case
+const _RW_SEEN = new Set();
+const RECOVERY_WORDS = RECOVERY_WORDLIST.filter(w => _RW_SEEN.has(w) ? false : (_RW_SEEN.add(w), true));
+
+function generateRecoveryPhrase(count = 12) {
+  const arr = [];
+  for (let i = 0; i < count; i++) arr.push(RECOVERY_WORDS[randInt(RECOVERY_WORDS.length)]);
+  return arr.join(' ');
+}
+function normalizePhrase(p) {
+  return (p || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function validatePhrase(p) {
+  const norm = normalizePhrase(p);
+  const words = norm.split(' ').filter(Boolean);
+  if (words.length < 12) return { valid: false, reason: '12語入力してください（' + words.length + '語）' };
+  const set = new Set(RECOVERY_WORDS);
+  const bad = words.filter(w => !set.has(w));
+  if (bad.length) return { valid: false, reason: '辞書にない単語: ' + bad.slice(0,3).join(', ') };
+  return { valid: true, words, normalized: norm };
+}
+async function deriveRecoveryKey(phrase, salt) {
+  return deriveKey(normalizePhrase(phrase), salt);
+}
+async function enableRecovery(masterPassword) {
+  const phrase = generateRecoveryPhrase(12);
+  const recSalt = crypto.getRandomValues(new Uint8Array(16));
+  const rkey = await deriveRecoveryKey(phrase, recSalt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, rkey, new TextEncoder().encode(masterPassword)
+  );
+  const blob = loadEncrypted() || {};
+  blob.recovery = { salt: bufToB64(recSalt), iv: bufToB64(iv), ct: bufToB64(ct) };
+  saveEncrypted(blob);
+  return phrase;
+}
+async function recoverWithPhrase(phrase) {
+  const blob = loadEncrypted();
+  if (!blob || !blob.recovery) throw new Error('リカバリーコードが設定されていません');
+  const salt = new Uint8Array(b64ToBuf(blob.recovery.salt));
+  const rkey = await deriveRecoveryKey(phrase, salt);
+  const iv = new Uint8Array(b64ToBuf(blob.recovery.iv));
+  const ct = b64ToBuf(blob.recovery.ct);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, rkey, ct);
+  return new TextDecoder().decode(plain);
+}
+function disableRecovery() {
+  const blob = loadEncrypted();
+  if (blob && blob.recovery) { delete blob.recovery; saveEncrypted(blob); }
+}
+function hasRecovery() {
+  const blob = loadEncrypted();
+  return !!(blob && blob.recovery);
+}
+
+// ---------- Face ID / WebAuthn (Passkey) ----------
+async function isWebAuthnSupported() {
+  if (!window.PublicKeyCredential || !navigator.credentials) return false;
+  try {
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch { return false; }
+}
+async function registerFaceID(masterPassword) {
+  if (!await isWebAuthnSupported()) throw new Error('この端末は対応していません');
+  const userId = crypto.getRandomValues(new Uint8Array(16));
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const PRF_SALT = new TextEncoder().encode('securevault-prf-v1');
+  let cred;
+  try {
+    cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'SecureVault', id: location.hostname },
+        user: { id: userId, name: 'vault-' + Date.now(), displayName: 'SecureVault' },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'preferred'
+        },
+        timeout: 60000,
+        extensions: { prf: { eval: { first: PRF_SALT } } }
+      }
+    });
+  } catch (e) {
+    throw new Error('登録キャンセル: ' + e.message);
+  }
+  if (!cred) throw new Error('登録できませんでした');
+  const credId = new Uint8Array(cred.rawId);
+  const ext = cred.getClientExtensionResults && cred.getClientExtensionResults();
+  const prfResult = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+  let key, rawKeyB64 = null, usePRF = false;
+  if (prfResult) {
+    key = await crypto.subtle.importKey('raw', prfResult, { name: 'AES-GCM' }, false, ['encrypt']);
+    usePRF = true;
+  } else {
+    const rk = crypto.getRandomValues(new Uint8Array(32));
+    rawKeyB64 = bufToB64(rk);
+    key = await crypto.subtle.importKey('raw', rk, { name: 'AES-GCM' }, false, ['encrypt']);
+  }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(masterPassword));
+  const blob = loadEncrypted() || {};
+  blob.faceId = {
+    credentialId: bufToB64(credId),
+    iv: bufToB64(iv), ct: bufToB64(ct),
+    usePRF, rawKey: rawKeyB64
+  };
+  saveEncrypted(blob);
+  return true;
+}
+async function unlockWithFaceID() {
+  const blob = loadEncrypted();
+  if (!blob || !blob.faceId) throw new Error('Face ID 未登録');
+  const credId = new Uint8Array(b64ToBuf(blob.faceId.credentialId));
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const PRF_SALT = new TextEncoder().encode('securevault-prf-v1');
+  const opts = {
+    publicKey: {
+      challenge,
+      rpId: location.hostname,
+      userVerification: 'required',
+      allowCredentials: [{ id: credId, type: 'public-key', transports: ['internal'] }],
+      timeout: 60000
+    }
+  };
+  if (blob.faceId.usePRF) opts.publicKey.extensions = { prf: { eval: { first: PRF_SALT } } };
+  const assertion = await navigator.credentials.get(opts);
+  if (!assertion) throw new Error('認証失敗');
+  let key;
+  if (blob.faceId.usePRF) {
+    const ext = assertion.getClientExtensionResults && assertion.getClientExtensionResults();
+    const prfResult = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+    if (!prfResult) throw new Error('PRF が利用できません');
+    key = await crypto.subtle.importKey('raw', prfResult, { name: 'AES-GCM' }, false, ['decrypt']);
+  } else {
+    if (!blob.faceId.rawKey) throw new Error('鍵データが破損しています');
+    const rk = b64ToBuf(blob.faceId.rawKey);
+    key = await crypto.subtle.importKey('raw', rk, { name: 'AES-GCM' }, false, ['decrypt']);
+  }
+  const iv = new Uint8Array(b64ToBuf(blob.faceId.iv));
+  const ct = b64ToBuf(blob.faceId.ct);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return new TextDecoder().decode(plain);
+}
+function disableFaceID() {
+  const blob = loadEncrypted();
+  if (blob && blob.faceId) { delete blob.faceId; saveEncrypted(blob); }
+}
+function hasFaceID() {
+  const blob = loadEncrypted();
+  return !!(blob && blob.faceId);
+}
+
+
+// ---------- Storage ----------
+function loadEncrypted() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+function saveEncrypted(blob) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(blob));
+}
+function loadSettings() {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  return raw ? JSON.parse(raw) : {
+    autoLockMin: 1,
+    clipboardClearSec: 30,
+    theme: 'auto',
+    haptics: true,
+    privacyScreen: true
+  };
+}
+function saveSettings(s) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
+// ---------- App state ----------
+const state = {
+  screen: 'loading',  // loading | setup | lock | main | detail | edit | scan
+  tab: 'vault',
+  searchQuery: '',
+  filterCategory: 'all',
+  unlocked: false,
+  masterKey: null,
+  saltB64: null,
+  data: null,
+  settings: loadSettings(),
+  selectedEntryId: null,
+  editingEntry: null,
+  modal: null,
+  toast: null,
+  alert: null,
+  totpCodes: {},
+  privacyHidden: false,
+  failCount: 0,
+  lockUntil: 0
+};
+
+// ---------- Default vault ----------
+function newVault() {
+  return {
+    version: 1,
+    entries: [],
+    createdAt: Date.now()
+  };
+}
+function newEntry(type = 'login') {
+  return {
+    id: 'e' + Date.now() + Math.floor(Math.random()*10000),
+    type,
+    title: '',
+    username: '',
+    password: '',
+    url: '',
+    totpSecret: '',
+    notes: '',
+    category: 'login',
+    tags: [],
+    favorite: false,
+    cardNumber: '',
+    cardHolder: '',
+    cardExpiry: '',
+    cardCvv: '',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    history: []
+  };
+}
+
+// ---------- Persist after unlock ----------
+async function persistVault() {
+  if (!state.masterKey || !state.data) return;
+  const blob = await encryptVault(state.masterKey, state.data);
+  const stored = loadEncrypted() || {};
+  stored.salt = state.saltB64;
+  stored.iv = blob.iv;
+  stored.ct = blob.ct;
+  stored.iter = PBKDF2_ITER;
+  saveEncrypted(stored);
+}
+
+// ---------- Theme ----------
+function applyTheme() {
+  const t = state.settings.theme;
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+}
+
+// ---------- Haptics ----------
+function buzz(ms = 10) {
+  if (state.settings.haptics && navigator.vibrate) navigator.vibrate(ms);
+}
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(msg, type = '') {
+  state.toast = { msg, type };
+  render();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { state.toast = null; render(); }, 1800);
+}
+
+// ---------- Alert ----------
+function showAlert({ title, message, buttons }) {
+  return new Promise(resolve => {
+    state.alert = {
+      title, message,
+      buttons: buttons.map(b => ({
+        ...b,
+        click: () => { state.alert = null; render(); resolve(b.value); }
+      }))
+    };
+    render();
+  });
+}
+function confirm(msg, destructive = false) {
+  return showAlert({
+    title: '確認', message: msg,
+    buttons: [
+      { label: 'キャンセル', value: false },
+      { label: destructive ? '削除' : 'OK', value: true, bold: true, destructive }
+    ]
+  });
+}
+function notify(title, msg) {
+  return showAlert({ title, message: msg, buttons: [{ label: 'OK', value: true, bold: true }] });
+}
+
+// ---------- Clipboard ----------
+let clipTimer;
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    buzz(8);
+    toast('コピーしました', 'success');
+    if (state.settings.clipboardClearSec > 0) {
+      clearTimeout(clipTimer);
+      clipTimer = setTimeout(async () => {
+        try {
+          const cur = await navigator.clipboard.readText();
+          if (cur === text) await navigator.clipboard.writeText('');
+        } catch(e) {
+          try { await navigator.clipboard.writeText(''); } catch {}
+        }
+      }, state.settings.clipboardClearSec * 1000);
+    }
+  } catch(e) {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('コピーしました', 'success'); } catch { toast('コピーできません','error'); }
+    document.body.removeChild(ta);
+  }
+}
+
+// ---------- Auto-lock ----------
+let lockTimer;
+function resetLockTimer() {
+  clearTimeout(lockTimer);
+  if (!state.unlocked) return;
+  const minutes = state.settings.autoLockMin;
+  if (minutes > 0) {
+    lockTimer = setTimeout(() => lockApp(), minutes * 60 * 1000);
+  }
+}
+function lockApp() {
+  state.unlocked = false;
+  state.masterKey = null;
+  state.data = null;
+  state.screen = 'lock';
+  state.selectedEntryId = null;
+  state.editingEntry = null;
+  state.modal = null;
+  clearTimeout(clipTimer);
+  try { navigator.clipboard.writeText(''); } catch {}
+  render();
+}
+['click','keydown','touchstart','scroll','input'].forEach(ev => {
+  document.addEventListener(ev, () => resetLockTimer(), { passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    state.privacyHidden = state.settings.privacyScreen && state.unlocked;
+    if (state.unlocked) {
+      // immediate lock on background
+      lockApp();
+    } else {
+      render();
+    }
+  } else {
+    state.privacyHidden = false;
+    render();
+  }
+});
+
+// ---------- Utilities for entries ----------
+const CATEGORIES = [
+  { id: 'login', label: 'ログイン', icon: '🔑', color: '#007AFF' },
+  { id: 'card', label: 'カード', icon: '💳', color: '#5856D6' },
+  { id: 'memo', label: 'メモ', icon: '📝', color: '#FF9500' },
+  { id: 'identity', label: 'ID', icon: '🪪', color: '#34C759' },
+  { id: 'wifi', label: 'Wi-Fi', icon: '📶', color: '#FF2D55' }
+];
+function categoryOf(id) { return CATEGORIES.find(c => c.id === id) || CATEGORIES[0]; }
+function entryColor(e) {
+  const palette = ['#007AFF','#34C759','#FF9500','#5856D6','#FF2D55','#AF52DE','#FF3B30','#5AC8FA','#30B0C7'];
+  let h = 0;
+  for (const c of (e.title || '?')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return palette[h % palette.length];
+}
+function entryInitial(e) {
+  return (e.title || '?').trim().charAt(0).toUpperCase() || '?';
+}
+function entryDomain(e) {
+  if (!e.url) return e.username || '';
+  try {
+    let u = e.url; if (!/^https?:/.test(u)) u = 'https://' + u;
+    return new URL(u).hostname.replace(/^www\./,'');
+  } catch { return e.url; }
+}
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0');
+}
+function fmtRelative(ts) {
+  const now = Date.now();
+  const ms = now - ts;
+  const s = Math.floor(ms/1000);
+  if (s < 60) return 'たった今';
+  if (s < 3600) return Math.floor(s/60) + ' 分前';
+  if (s < 86400) return Math.floor(s/3600) + ' 時間前';
+  if (s < 86400*30) return Math.floor(s/86400) + ' 日前';
+  if (s < 86400*365) return Math.floor(s/(86400*30)) + ' か月前';
+  return Math.floor(s/(86400*365)) + ' 年前';
+}
+
+// ---------- Audit ----------
+function auditEntries() {
+  const entries = (state.data?.entries || []).filter(e => e.type !== 'memo' && e.type !== 'card');
+  const result = { weak: [], reuse: [], old: [], score: 100, total: entries.length };
+  if (!entries.length) return result;
+  const byPwd = {};
+  for (const e of entries) {
+    if (!e.password) continue;
+    const sc = scorePassword(e.password);
+    if (sc.score <= 2) result.weak.push({ ...e, _score: sc });
+    if (Date.now() - (e.updatedAt || e.createdAt) > 365 * 86400 * 1000) result.old.push(e);
+    byPwd[e.password] = byPwd[e.password] || [];
+    byPwd[e.password].push(e);
+  }
+  for (const k in byPwd) if (byPwd[k].length > 1) result.reuse.push(...byPwd[k]);
+  // score
+  let score = 100;
+  score -= result.weak.length * 8;
+  score -= result.reuse.length * 5;
+  score -= result.old.length * 2;
+  result.score = Math.max(0, Math.min(100, Math.round(score)));
+  return result;
+}
+
+// ============================================================
+//                          RENDER
+// ============================================================
+function render() {
+  const app = $('#app');
+  app.innerHTML = '';
+  applyTheme();
+
+  let main;
+  switch (state.screen) {
+    case 'loading': main = renderLoading(); break;
+    case 'setup': main = renderSetup(); break;
+    case 'lock': main = renderLock(); break;
+    case 'main': main = renderMain(); break;
+    case 'detail': main = renderDetail(); break;
+    case 'edit': main = renderEdit(); break;
+    default: main = el('div', { class: 'screen' });
+  }
+  app.appendChild(main);
+
+  // Modal
+  if (state.modal) {
+    const bg = el('div', { class: 'modal-bg', onclick: e => { if (e.target === bg) closeModal(); } });
+    const sheet = el('div', { class: 'sheet' });
+    bg.appendChild(sheet);
+    state.modal.render(sheet);
+    app.appendChild(bg);
+  }
+
+  // Alert
+  if (state.alert) {
+    const bg = el('div', { class: 'alert-bg' });
+    const a = el('div', { class: 'alert' });
+    const body = el('div', { class: 'alert-body' });
+    body.appendChild(el('div', { class: 'alert-title' }, state.alert.title || ''));
+    if (state.alert.message) body.appendChild(el('div', { class: 'alert-msg' }, state.alert.message));
+    a.appendChild(body);
+    const btnRow = el('div', { class: 'alert-btns' });
+    state.alert.buttons.forEach(b => {
+      btnRow.appendChild(el('button',
+        { class: 'alert-btn' + (b.bold ? ' bold' : '') + (b.destructive ? ' destructive' : ''),
+          onclick: b.click }, b.label));
+    });
+    a.appendChild(btnRow);
+    bg.appendChild(a);
+    app.appendChild(bg);
+  }
+
+  // Toast
+  if (state.toast) {
+    const t = el('div', { class: 'toast ' + (state.toast.type || '') }, state.toast.msg);
+    app.appendChild(t);
+  }
+
+  // Privacy overlay
+  if (state.privacyHidden) {
+    const ov = el('div', { class: 'privacy-overlay' });
+    ov.appendChild(el('div', { class: 'lock-emoji' }, '🔒'));
+    ov.appendChild(el('div', { class: 'name' }, 'SecureVault'));
+    app.appendChild(ov);
+  }
+}
+
+// ---------- Loading ----------
+function renderLoading() {
+  const s = el('div', { class: 'screen', style: 'align-items:center; justify-content:center;' });
+  s.appendChild(el('div', { style: 'font-size:18px; color:var(--label-tertiary);' }, '読み込み中...'));
+  return s;
+}
+
+// ---------- Setup ----------
+function renderSetup() {
+  const s = el('div', { class: 'screen' });
+  const sc = el('div', { class: 'setup-screen' });
+  sc.appendChild(el('div', { class: 'step-icon' },
+    elFromHTML(svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/>', { stroke: 'white', sw: 2, size: 36 }))));
+  sc.appendChild(el('h2', {}, 'SecureVault へようこそ'));
+  sc.appendChild(el('p', { class: 'desc' },
+    'マスターパスワードを設定してください。これがすべてのデータを暗号化する鍵になります。',
+    el('br'),
+    el('strong', { style: 'color:var(--ios-red);' }, '忘れると復元できません。'))
+  );
+
+  const inputCard = el('div', { class: 'input-card' });
+  const pw1 = el('input', { type: 'password', placeholder: 'マスターパスワード', autocomplete: 'new-password' });
+  const pw2 = el('input', { type: 'password', placeholder: 'もう一度入力', autocomplete: 'new-password' });
+  inputCard.appendChild(pw1); inputCard.appendChild(pw2);
+  sc.appendChild(inputCard);
+
+  // Strength preview
+  const strengthRow = el('div', { class: 'strength', style: 'margin: 0 4px 8px;' });
+  for (let i = 0; i < 5; i++) strengthRow.appendChild(el('div', { class: 'seg' }));
+  const strengthLabel = el('div', { style: 'text-align:center; font-size:13px; color:var(--label-tertiary); margin-bottom:12px;' }, '');
+  sc.appendChild(strengthRow);
+  sc.appendChild(strengthLabel);
+
+  pw1.addEventListener('input', () => {
+    const sc2 = scorePassword(pw1.value);
+    strengthRow.querySelectorAll('.seg').forEach((seg, i) => {
+      seg.className = 'seg' + (i < sc2.score ? ' f' + sc2.score : '');
+    });
+    strengthLabel.textContent = pw1.value ? sc2.label + '（推定 ' + sc2.bits + ' bits）' : '';
+  });
+
+  const errEl = el('div', { class: 'err' });
+  sc.appendChild(errEl);
+
+  const submit = el('button', { class: 'btn-primary' }, '保管庫を作成');
+  submit.onclick = async () => {
+    errEl.textContent = '';
+    if (!pw1.value || pw1.value.length < 8) { errEl.textContent = '8文字以上のパスワードを設定してください'; return; }
+    if (pw1.value !== pw2.value) { errEl.textContent = 'パスワードが一致しません'; return; }
+    submit.disabled = true; submit.textContent = '作成中...';
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveKey(pw1.value, salt);
+      state.masterKey = key;
+      state.saltB64 = bufToB64(salt);
+      state.data = newVault();
+      // add 1 example entry
+      const ex = newEntry();
+      ex.title = 'はじめてのエントリ';
+      ex.username = 'sample@example.com';
+      ex.password = generatePassword({ length: 16, upper:true, lower:true, num:true, sym:true });
+      ex.notes = '右上の「+」から新しいエントリを追加できます。';
+      state.data.entries.push(ex);
+      await persistVault();
+      state.unlocked = true;
+      state.screen = 'main';
+      resetLockTimer();
+      render();
+      toast('保管庫を作成しました', 'success');
+    } catch(e) {
+      errEl.textContent = '作成に失敗しました: ' + e.message;
+      submit.disabled = false; submit.textContent = '保管庫を作成';
+    }
+  };
+  sc.appendChild(submit);
+  sc.appendChild(el('div', { class: 'spacer' }));
+  s.appendChild(sc);
+  return s;
+}
+
+function elFromHTML(html) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html.trim();
+  return wrap.firstChild;
+}
+
+// ---------- Lock ----------
+function renderLock() {
+  const s = el('div', { class: 'screen' });
+  const ls = el('div', { class: 'lock-screen' });
+  const top = el('div');
+  top.appendChild(el('div', { class: 'logo' },
+    elFromHTML(svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', { stroke: 'white', sw: 2, size: 44 }))));
+  top.appendChild(el('h2', {}, 'SecureVault'));
+  top.appendChild(el('p', { class: 'sub' }, 'マスターパスワードで解錠'));
+  ls.appendChild(top);
+
+  // middle - face id / lock illustration
+  const mid = el('div', { style: 'display:flex; flex-direction:column; align-items:center;' });
+  mid.appendChild(el('div', {
+    style: 'width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;margin-bottom:14px;'
+  },
+    elFromHTML(svg('<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', { stroke: 'white', sw: 1.6, size: 56 }))));
+  mid.appendChild(el('p', { class: 'sub', style: 'margin:0;' }, '入力して解錠してください'));
+  ls.appendChild(mid);
+
+  // bottom
+  const bot = el('div', { class: 'lock-bottom' });
+  const input = el('input', { type: 'password', class: 'lock-input', placeholder: 'マスターパスワード', autocomplete: 'current-password' });
+  const errEl = el('div', { style: 'color:rgba(255,180,180,1); font-size:13px; margin-bottom:6px; min-height:18px; text-align:center;' });
+  const btn = el('button', { class: 'lock-btn' }, '解錠');
+  bot.appendChild(input);
+  bot.appendChild(errEl);
+  bot.appendChild(btn);
+
+  // Face ID button (if registered)
+  if (hasFaceID()) {
+    const faceBtn = el('button', { class: 'lock-btn', style: 'background:rgba(255,255,255,0.85); margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px;' });
+    faceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M9 9v2"/><path d="M15 9v2"/><path d="M9 15s1 1.5 3 1.5S15 15 15 15"/></svg> Face ID で解錠';
+    faceBtn.onclick = async () => {
+      try {
+        faceBtn.disabled = true;
+        const recoveredPw = await unlockWithFaceID();
+        // Use recovered password to unlock
+        input.value = recoveredPw;
+        await tryUnlock();
+      } catch(e) {
+        errEl.textContent = 'Face ID 解錠に失敗: ' + (e.message || '');
+        faceBtn.disabled = false;
+      }
+    };
+    bot.appendChild(faceBtn);
+    // Auto-trigger Face ID on first load (after a brief delay)
+    setTimeout(() => { if (state.screen === 'lock' && !state.unlocked) faceBtn.click(); }, 300);
+  }
+
+  const lockActions = el('div', { class: 'lock-actions', style: 'flex-direction:column; gap:10px; margin-top:18px;' });
+  if (hasRecovery()) {
+    const rec = el('a', { style: 'color:rgba(255,255,255,0.95); text-decoration:underline;' }, 'リカバリーコードで復旧');
+    rec.onclick = () => openRecoverySheet();
+    lockActions.appendChild(rec);
+  }
+  const reset = el('a', { style: 'color:rgba(255,200,200,0.85); font-size:13px;' }, 'すべてのデータを削除してリセット');
+  reset.onclick = async () => {
+    const ok = await confirm('すべての暗号化データを削除します。この操作は元に戻せません。', true);
+    if (ok) {
+      localStorage.removeItem(STORAGE_KEY);
+      state.screen = 'setup';
+      render();
+    }
+  };
+  lockActions.appendChild(reset);
+  bot.appendChild(lockActions);
+  ls.appendChild(bot);
+
+  // submit handler
+  const tryUnlock = async () => {
+    errEl.textContent = '';
+    if (state.lockUntil > Date.now()) {
+      errEl.textContent = '試行回数超過: ' + Math.ceil((state.lockUntil - Date.now())/1000) + ' 秒お待ちください';
+      return;
+    }
+    const blob = loadEncrypted();
+    if (!blob) { state.screen = 'setup'; render(); return; }
+    btn.disabled = true; btn.textContent = '解錠中...';
+    try {
+      const salt = new Uint8Array(b64ToBuf(blob.salt));
+      const key = await deriveKey(input.value, salt);
+      const data = await decryptVault(key, { iv: blob.iv, ct: blob.ct });
+      state.masterKey = key;
+      state.saltB64 = blob.salt;
+      state.data = data;
+      state.unlocked = true;
+      state.failCount = 0;
+      state.screen = 'main';
+      buzz(20);
+      resetLockTimer();
+      render();
+    } catch(e) {
+      state.failCount++;
+      input.classList.add('error');
+      errEl.textContent = 'パスワードが正しくありません (' + state.failCount + '/5)';
+      btn.disabled = false; btn.textContent = '解錠';
+      if (state.failCount >= 5) {
+        state.lockUntil = Date.now() + 60000;
+        state.failCount = 0;
+        errEl.textContent = '試行回数超過: 60秒待ってから再試行してください';
+      }
+    }
+  };
+  btn.onclick = tryUnlock;
+  input.onkeydown = e => { if (e.key === 'Enter') tryUnlock(); };
+  setTimeout(() => input.focus(), 100);
+
+  s.appendChild(ls);
+  return s;
+}
+
+// ---------- Main (with tabs) ----------
+function renderMain() {
+  const s = el('div', { class: 'screen' });
+  let body;
+  switch (state.tab) {
+    case 'vault': body = renderVaultList(); break;
+    case 'gen': body = renderGenerator(); break;
+    case 'audit': body = renderAudit(); break;
+    case 'settings': body = renderSettings(); break;
+  }
+  s.appendChild(body);
+  s.appendChild(renderTabbar());
+  return s;
+}
+
+function renderTabbar() {
+  const tb = el('div', { class: 'tabbar' });
+  const tabs = [
+    { id: 'vault', label: '保管庫', icon: '<path d="M12 2 4 5v7c0 5 3.4 9 8 10 4.6-1 8-5 8-10V5l-8-3z"/>' },
+    { id: 'gen', label: '生成器', icon: '<path d="M14.7 6.3 17 4l3 3-2.3 2.3M3 21l3-1 11-11-2-2L4 18l-1 3z"/>' },
+    { id: 'audit', label: '監査', icon: '<path d="M3 12a9 9 0 1 0 9-9"/><path d="M12 7v5l3 3"/>' },
+    { id: 'settings', label: '設定', icon: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.3-1.3L13.7 3h-3.4l-.5 2.5a7 7 0 0 0-2.3 1.3l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.3l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.3 1.3l.5 2.5h3.4l.5-2.5a7 7 0 0 0 2.3-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"/>' }
+  ];
+  tabs.forEach(t => {
+    const tab = el('button', { class: 'tab' + (state.tab === t.id ? ' active' : ''),
+      onclick: () => { state.tab = t.id; render(); } });
+    const fill = state.tab === t.id && t.id === 'vault' ? 'currentColor' : 'none';
+    tab.innerHTML = `<svg viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg><span>${t.label}</span>`;
+    tb.appendChild(tab);
+  });
+  return tb;
+}
+
+// ---------- Vault list ----------
+function renderVaultList() {
+  const wrap = el('div', { class: 'screen', style: 'background:var(--bg);' });
+  const navbar = el('div', { class: 'navbar' });
+  navbar.appendChild(el('div', { class: 'nav-row' },
+    el('div', { class: 'nav-spacer' }),
+    el('div', {}, ''),
+    el('button', { class: 'icon-btn', style: 'font-size:30px; padding:0; line-height:1; color:var(--ios-blue);', onclick: () => openAddSheet() }, '＋')
+  ));
+  navbar.appendChild(el('h1', { class: 'large' }, '保管庫'));
+  // search
+  const search = el('div', { class: 'search-bar' });
+  search.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>';
+  const inp = el('input', { placeholder: '検索', value: state.searchQuery });
+  inp.oninput = () => { state.searchQuery = inp.value; updateList(); };
+  search.appendChild(inp);
+  navbar.appendChild(search);
+
+  // chips
+  const chips = el('div', { class: 'chips' });
+  const cats = [{ id: 'all', label: 'すべて' }, ...CATEGORIES];
+  cats.forEach(c => {
+    const chip = el('button', { class: 'chip' + (state.filterCategory === c.id ? ' active' : ''),
+      onclick: () => { state.filterCategory = c.id; render(); } }, c.label);
+    chips.appendChild(chip);
+  });
+  navbar.appendChild(chips);
+  wrap.appendChild(navbar);
+
+  // body
+  const body = el('div', { class: 'body' });
+  const listContainer = el('div');
+  body.appendChild(listContainer);
+
+  function updateList() {
+    listContainer.innerHTML = '';
+    let entries = state.data?.entries || [];
+    const q = state.searchQuery.trim().toLowerCase();
+    if (q) {
+      entries = entries.filter(e =>
+        (e.title||'').toLowerCase().includes(q) ||
+        (e.username||'').toLowerCase().includes(q) ||
+        (e.url||'').toLowerCase().includes(q) ||
+        (e.tags||[]).join(' ').toLowerCase().includes(q)
+      );
+    }
+    if (state.filterCategory !== 'all') {
+      entries = entries.filter(e => (e.category || 'login') === state.filterCategory);
+    }
+    if (!entries.length) {
+      listContainer.appendChild(renderEmpty(q ? '該当なし' : '保管庫は空です', q ? '別のキーワードでお試しください' : '右上の「＋」から最初のエントリを追加できます'));
+      return;
+    }
+    // favorites
+    const favs = entries.filter(e => e.favorite).sort((a,b) => (a.title||'').localeCompare(b.title||''));
+    const others = entries.filter(e => !e.favorite).sort((a,b) => (a.title||'').localeCompare(b.title||''));
+    if (favs.length) {
+      listContainer.appendChild(renderListSection('お気に入り', favs));
+    }
+    // group others by first character
+    if (others.length) {
+      const groups = {};
+      others.forEach(e => {
+        const k = ((e.title||'#').charAt(0).toUpperCase().match(/[A-Z0-9]/) ? (e.title||'#').charAt(0).toUpperCase() : '#');
+        groups[k] = groups[k] || [];
+        groups[k].push(e);
+      });
+      const keys = Object.keys(groups).sort();
+      keys.forEach(k => listContainer.appendChild(renderListSection(k, groups[k])));
+    }
+    listContainer.appendChild(el('div', { style: 'height:80px;' }));
+  }
+
+  updateList();
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function renderListSection(title, entries) {
+  const f = document.createDocumentFragment();
+  f.appendChild(el('div', { class: 'section-header' }, title));
+  const lg = el('div', { class: 'list-group' });
+  entries.forEach(e => {
+    const row = el('button', { class: 'list-row', onclick: () => openDetail(e.id) });
+    const icon = el('div', { class: 'row-icon', style: 'background:' + entryColor(e) }, entryInitial(e));
+    const content = el('div', { class: 'row-content' });
+    const title = el('div', { class: 'row-title' });
+    title.appendChild(el('span', {}, e.title || '(無題)'));
+    if (e.favorite) title.appendChild(el('span', { class: 'star' }, '★'));
+    content.appendChild(title);
+    content.appendChild(el('div', { class: 'row-sub' }, entryDomain(e) || categoryOf(e.category).label));
+    row.appendChild(icon);
+    row.appendChild(content);
+    row.innerHTML += '<svg class="chevron" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m1 1 5 5-5 5"/></svg>';
+    lg.appendChild(row);
+  });
+  f.appendChild(lg);
+  return f;
+}
+
+function renderEmpty(title, sub) {
+  const e = el('div', { class: 'empty' });
+  e.innerHTML = `<svg class="big-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 6V4a4 4 0 0 1 8 0v2"/></svg>`;
+  e.appendChild(el('div', { style: 'font-weight:600; color:var(--label); margin-bottom:6px;' }, title));
+  e.appendChild(el('div', {}, sub));
+  return e;
+}
+
+// ---------- Detail ----------
+function openDetail(id) {
+  state.selectedEntryId = id;
+  state.screen = 'detail';
+  render();
+}
+function closeDetail() {
+  state.screen = 'main';
+  state.selectedEntryId = null;
+  render();
+}
+
+function renderDetail() {
+  const s = el('div', { class: 'screen' });
+  const entry = state.data.entries.find(e => e.id === state.selectedEntryId);
+  if (!entry) { state.screen = 'main'; render(); return s; }
+
+  // navbar
+  const nav = el('div', { class: 'navbar' });
+  nav.appendChild(el('div', { class: 'nav-row' },
+    el('button', { class: 'nav-btn', onclick: closeDetail }, '‹ 保管庫'),
+    el('div', { class: 'nav-title' }, ''),
+    el('button', { class: 'nav-btn', onclick: () => editEntry(entry.id) }, '編集')
+  ));
+  s.appendChild(nav);
+
+  // body
+  const b = el('div', { class: 'body' });
+  b.appendChild(el('div', { class: 'detail-icon-large', style: 'background:' + entryColor(entry) }, entryInitial(entry)));
+  const titleEl = el('h2', { class: 'detail-title' }, entry.title || '(無題)');
+  if (entry.favorite) titleEl.appendChild(el('span', { class: 'star', style: 'margin-left:6px;' }, '★'));
+  b.appendChild(titleEl);
+  b.appendChild(el('p', { class: 'detail-sub' }, entryDomain(entry) || categoryOf(entry.category).label));
+
+  if (entry.type === 'card' || entry.category === 'card') {
+    b.appendChild(renderDetailCard(entry));
+  } else if (entry.type === 'memo' || entry.category === 'memo') {
+    b.appendChild(renderDetailMemo(entry));
+  } else {
+    // login
+    b.appendChild(renderDetailLogin(entry));
+  }
+
+  if (entry.totpSecret) b.appendChild(renderTotpCard(entry));
+
+  // Security info (login only)
+  if (entry.password) b.appendChild(renderDetailSecurity(entry));
+
+  // notes
+  if (entry.notes) {
+    b.appendChild(el('div', { class: 'section-header' }, 'メモ'));
+    const card = el('div', { class: 'detail-card' });
+    card.appendChild(el('div', { class: 'detail-row', style: 'display:block;' },
+      el('div', { class: 'detail-value', style: 'font-size:14px; line-height:1.5; white-space:pre-wrap;' }, entry.notes)));
+    b.appendChild(card);
+  }
+
+  // tags
+  if (entry.tags && entry.tags.length) {
+    b.appendChild(el('div', { class: 'section-header' }, 'タグ'));
+    const tagWrap = el('div', { style: 'padding: 0 16px 16px; display:flex; flex-wrap:wrap; gap:6px;' });
+    entry.tags.forEach(t => tagWrap.appendChild(el('span',
+      { style: 'background:var(--ios-gray5); color:var(--label); padding:4px 10px; border-radius:12px; font-size:13px;' },
+      '#' + t)));
+    b.appendChild(tagWrap);
+  }
+
+  // Favorite toggle + Delete
+  b.appendChild(el('div', { class: 'section-header' }, 'アクション'));
+  const actions = el('div', { class: 'list-group' });
+  const favRow = el('button', { class: 'list-row', onclick: async () => {
+    entry.favorite = !entry.favorite;
+    entry.updatedAt = Date.now();
+    await persistVault();
+    render();
+  }});
+  favRow.appendChild(el('div', { class: 'row-content' },
+    el('div', { class: 'row-title' }, entry.favorite ? 'お気に入りから外す' : 'お気に入りに追加')));
+  actions.appendChild(favRow);
+  b.appendChild(actions);
+
+  b.appendChild(el('div', { style: 'padding:16px;' },
+    (() => {
+      const btn = el('button', { class: 'btn-danger' }, '削除');
+      btn.onclick = async () => {
+        const ok = await confirm('このエントリを削除しますか？元に戻せません。', true);
+        if (ok) {
+          state.data.entries = state.data.entries.filter(x => x.id !== entry.id);
+          await persistVault();
+          closeDetail();
+          toast('削除しました');
+        }
+      };
+      return btn;
+    })()
+  ));
+
+  b.appendChild(el('div', {}, '作成: ' + fmtDate(entry.createdAt) + ' / 更新: ' + fmtRelative(entry.updatedAt)
+  ));
+  b.appendChild(el('div', { style: 'height:80px;' }));
+  s.appendChild(b);
+  return s;
+}
+
+function renderDetailLogin(entry) {
+  const card = el('div', { class: 'detail-card' });
+  if (entry.username) card.appendChild(detailField('ユーザー名', entry.username, () => copyText(entry.username)));
+  if (entry.password) {
+    const row = el('div', { class: 'detail-row' });
+    row.appendChild(el('span', { class: 'detail-label' }, 'パスワード'));
+    const val = el('span', { class: 'detail-value password-mask' }, '••••••••••••');
+    let masked = true;
+    val.onclick = () => { masked = !masked; val.textContent = masked ? '••••••••••••' : entry.password; val.classList.toggle('mono', !masked); val.classList.toggle('password-mask', masked); };
+    row.appendChild(val);
+    row.appendChild(el('button', { class: 'copy-btn', onclick: e => { e.stopPropagation(); copyText(entry.password); } }, 'コピー'));
+    card.appendChild(row);
+  }
+  if (entry.url) {
+    const row = el('div', { class: 'detail-row' });
+    row.appendChild(el('span', { class: 'detail-label' }, 'URL'));
+    const u = entry.url.startsWith('http') ? entry.url : 'https://' + entry.url;
+    const link = el('a', { href: u, target: '_blank', class: 'detail-value', style: 'color:var(--ios-blue); text-decoration:none;' }, entry.url);
+    row.appendChild(link);
+    card.appendChild(row);
+  }
+  return card;
+}
+
+function detailField(label, value, copyFn) {
+  const row = el('div', { class: 'detail-row' });
+  row.appendChild(el('span', { class: 'detail-label' }, label));
+  row.appendChild(el('span', { class: 'detail-value' }, value));
+  if (copyFn) row.appendChild(el('button', { class: 'copy-btn', onclick: e => { e.stopPropagation(); copyFn(); } }, 'コピー'));
+  return row;
+}
+
+function renderDetailCard(entry) {
+  const card = el('div', { class: 'detail-card' });
+  if (entry.cardHolder) card.appendChild(detailField('名義', entry.cardHolder));
+  if (entry.cardNumber) {
+    const row = el('div', { class: 'detail-row' });
+    row.appendChild(el('span', { class: 'detail-label' }, '番号'));
+    const masked = entry.cardNumber.replace(/.(?=.{4})/g,'•').replace(/(.{4})/g,'$1 ').trim();
+    const val = el('span', { class: 'detail-value mono' }, masked);
+    let isMasked = true;
+    val.onclick = () => { isMasked = !isMasked; val.textContent = isMasked ? masked : entry.cardNumber.replace(/(.{4})/g,'$1 ').trim(); };
+    row.appendChild(val);
+    row.appendChild(el('button', { class: 'copy-btn', onclick: e => { e.stopPropagation(); copyText(entry.cardNumber); } }, 'コピー'));
+    card.appendChild(row);
+  }
+  if (entry.cardExpiry) card.appendChild(detailField('有効期限', entry.cardExpiry));
+  if (entry.cardCvv) {
+    const row = el('div', { class: 'detail-row' });
+    row.appendChild(el('span', { class: 'detail-label' }, 'CVV'));
+    const val = el('span', { class: 'detail-value password-mask' }, '•••');
+    let masked = true;
+    val.onclick = () => { masked = !masked; val.textContent = masked ? '•••' : entry.cardCvv; };
+    row.appendChild(val);
+    row.appendChild(el('button', { class: 'copy-btn', onclick: e => { e.stopPropagation(); copyText(entry.cardCvv); } }, 'コピー'));
+    card.appendChild(row);
+  }
+  return card;
+}
+
+function renderDetailMemo(entry) {
+  const card = el('div', { class: 'detail-card' });
+  card.appendChild(el('div', { class: 'detail-row', style: 'display:block; padding:16px;' },
+    el('div', { class: 'detail-value', style: 'white-space:pre-wrap; font-size:15px; line-height:1.5;' }, entry.notes || '(空)')));
+  return card;
+}
+
+function renderTotpCard(entry) {
+  const wrap = document.createDocumentFragment();
+  wrap.appendChild(el('div', { class: 'section-header' }, '2 段階認証 (TOTP)'));
+  const c = el('div', { class: 'totp-card' });
+  const ringSvg = elFromHTML(`<svg class="ring" width="50" height="50" viewBox="0 0 50 50">
+    <circle class="bg-ring" cx="25" cy="25" r="22"/>
+    <circle class="fg-ring" cx="25" cy="25" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/>
+  </svg>`);
+  const codeEl = el('div', { class: 'totp-code' }, '------');
+  const remEl = el('div', { style: 'font-size:12px; color:var(--label-tertiary); margin-top:2px;' }, '');
+  const middle = el('div', { style: 'flex:1;' }, codeEl, remEl);
+  c.appendChild(ringSvg);
+  c.appendChild(middle);
+  c.appendChild(el('button', { class: 'copy-btn', onclick: () => copyText(codeEl.textContent.replace(/\s/g,'')) }, 'コピー'));
+  wrap.appendChild(c);
+
+  // periodic update
+  const period = 30;
+  const update = async () => {
+    const code = await totp(entry.totpSecret, { period });
+    codeEl.textContent = code.length === 6 ? code.slice(0,3) + ' ' + code.slice(3) : code;
+    const sec = period - (Math.floor(Date.now()/1000) % period);
+    remEl.textContent = '残り ' + sec + ' 秒';
+    const fg = ringSvg.querySelector('.fg-ring');
+    if (fg) {
+      const circ = 138.2;
+      fg.setAttribute('stroke-dashoffset', circ * (1 - sec/period));
+    }
+  };
+  update();
+  const intv = setInterval(() => {
+    if (!document.body.contains(c)) { clearInterval(intv); return; }
+    update();
+  }, 1000);
+
+  return wrap;
+}
+
+function renderDetailSecurity(entry) {
+  const wrap = document.createDocumentFragment();
+  wrap.appendChild(el('div', { class: 'section-header' }, 'セキュリティ'));
+  const card = el('div', { class: 'detail-card' });
+  const sc = scorePassword(entry.password);
+  // strength row
+  const sRow = el('div', { class: 'detail-row' });
+  sRow.appendChild(el('span', { class: 'detail-label' }, '強度'));
+  const sVal = el('span', { class: 'detail-value', style: 'display:flex; align-items:center; gap:8px;' });
+  sVal.appendChild(el('span', {}, sc.label));
+  sVal.appendChild(el('span', { class: 'bar-mini b' + sc.score }));
+  sRow.appendChild(sVal);
+  card.appendChild(sRow);
+  // updated
+  card.appendChild(detailField('最終更新', fmtRelative(entry.updatedAt || entry.createdAt)));
+  // reuse check
+  const reused = state.data.entries.filter(e => e.password === entry.password && e.id !== entry.id);
+  const rRow = el('div', { class: 'detail-row' });
+  rRow.appendChild(el('span', { class: 'detail-label' }, '使い回し'));
+  if (reused.length) {
+    rRow.appendChild(el('span', { class: 'detail-value', style: 'color:var(--ios-orange);' },
+      reused.length + ' 件で使用中'));
+  } else {
+    rRow.appendChild(el('span', { class: 'detail-value', style: 'color:var(--ios-green);' }, '✓ ユニーク'));
+  }
+  card.appendChild(rRow);
+  // HIBP per-entry check
+  const hRow = el('div', { class: 'detail-row' });
+  hRow.appendChild(el('span', { class: 'detail-label' }, '漏えい'));
+  const hVal = el('span', { class: 'detail-value' });
+  const cached = (state.hibpResults || []).find(r => r.id === entry.id);
+  if (cached) {
+    if (cached.count > 0) hVal.innerHTML = '<span style="color:var(--ios-red);">⚠ ' + cached.count.toLocaleString() + ' 回データ漏えい</span>';
+    else if (cached.count === 0) hVal.innerHTML = '<span style="color:var(--ios-green);">✓ 漏えいなし</span>';
+    else hVal.innerHTML = '<span style="color:var(--label-tertiary);">確認失敗</span>';
+  } else {
+    hVal.innerHTML = '<span style="color:var(--label-tertiary);">未チェック</span>';
+  }
+  hRow.appendChild(hVal);
+  hRow.appendChild((() => {
+    const btn = el('button', { class: 'copy-btn' }, '確認');
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      btn.textContent = '...';
+      btn.disabled = true;
+      const r = await checkHIBP(entry.password);
+      state.hibpResults = (state.hibpResults || []).filter(x => x.id !== entry.id);
+      state.hibpResults.push({ id: entry.id, count: r.count });
+      state.hibpAt = Date.now();
+      if (r.count > 0) toast(r.count.toLocaleString() + ' 回の漏えいを検出', 'error');
+      else if (r.count === 0) toast('漏えいなし ✓', 'success');
+      else toast('確認できませんでした', 'error');
+      render();
+    };
+    return btn;
+  })());
+  card.appendChild(hRow);
+  // history
+  if (entry.history && entry.history.length) {
+    const histRow = el('div', { class: 'detail-row' });
+    histRow.appendChild(el('span', { class: 'detail-label' }, '履歴'));
+    histRow.appendChild(el('span', { class: 'detail-value' }, entry.history.length + ' 件'));
+    const btn = el('button', { class: 'copy-btn', onclick: () => openHistorySheet(entry) }, '表示');
+    histRow.appendChild(btn);
+    card.appendChild(histRow);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+// ---------- History sheet ----------
+function openHistorySheet(entry) {
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('パスワード履歴'));
+    const body = el('div', { class: 'body' });
+    body.appendChild(el('div', { class: 'list-group', style: 'margin-top:16px;' },
+      ...entry.history.slice().reverse().map((h, idx) => {
+        const r = el('div', { class: 'list-row' });
+        r.appendChild(el('div', { class: 'row-content' },
+          el('div', { class: 'row-title password-mask' }, h.password.replace(/./g,'•')),
+          el('div', { class: 'row-sub' }, fmtRelative(h.changedAt))
+        ));
+        r.appendChild(el('button', { class: 'copy-btn', onclick: () => copyText(h.password) }, 'コピー'));
+        const restore = el('button', { class: 'copy-btn', onclick: async () => {
+          const ok = await confirm('このパスワードに戻しますか？');
+          if (ok) {
+            // push current to history
+            entry.history.push({ password: entry.password, changedAt: Date.now() });
+            entry.password = h.password;
+            entry.updatedAt = Date.now();
+            await persistVault();
+            closeModal();
+            render();
+            toast('復元しました', 'success');
+          }
+        }}, '戻す');
+        r.appendChild(restore);
+        return r;
+      })));
+    sheet.appendChild(body);
+  } };
+  render();
+}
+
+// ---------- Modal helpers ----------
+function renderModalHeader(title, opts = {}) {
+  const nav = el('div', { class: 'navbar' });
+  nav.appendChild(el('div', { class: 'nav-row' },
+    el('button', { class: 'nav-btn', onclick: closeModal }, opts.cancelLabel || 'キャンセル'),
+    el('div', { class: 'nav-title' }, title),
+    opts.action
+      ? el('button', { class: 'nav-btn bold', onclick: opts.action.onclick }, opts.action.label)
+      : el('div', { class: 'nav-spacer' })
+  ));
+  return nav;
+}
+function closeModal() { state.modal = null; render(); }
+
+// ---------- Add / Edit ----------
+function openAddSheet() {
+  const draft = newEntry();
+  openEditSheet(draft, true);
+}
+function editEntry(id) {
+  const e = state.data.entries.find(x => x.id === id);
+  if (!e) return;
+  state.editingEntry = JSON.parse(JSON.stringify(e));
+  openEditSheet(state.editingEntry, false);
+}
+function openEditSheet(entry, isNew) {
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader(isNew ? '新規エントリ' : '編集', {
+      action: { label: '完了', onclick: async () => {
+        if (!entry.title.trim()) { notify('入力エラー','タイトルを入力してください'); return; }
+        // password history if changed
+        if (!isNew) {
+          const orig = state.data.entries.find(x => x.id === entry.id);
+          if (orig && orig.password && orig.password !== entry.password) {
+            entry.history = entry.history || [];
+            entry.history.push({ password: orig.password, changedAt: Date.now() });
+            if (entry.history.length > 5) entry.history = entry.history.slice(-5);
+          }
+        }
+        entry.updatedAt = Date.now();
+        if (isNew) {
+          state.data.entries.push(entry);
+        } else {
+          const idx = state.data.entries.findIndex(x => x.id === entry.id);
+          if (idx >= 0) state.data.entries[idx] = entry;
+        }
+        await persistVault();
+        closeModal();
+        if (state.screen === 'detail') render();
+        toast(isNew ? '追加しました' : '保存しました', 'success');
+      }}
+    }));
+    const body = el('div', { class: 'body' });
+
+    // Type selector
+    body.appendChild(el('div', { class: 'form-label' }, 'カテゴリ'));
+    const card0 = el('div', { class: 'form-card', style: 'margin: 0 16px;' });
+    const chipWrap = el('div', { style: 'padding:10px; display:flex; flex-wrap:wrap; gap:8px;' });
+    CATEGORIES.forEach(c => {
+      const chip = el('button', { class: 'chip' + ((entry.category||'login') === c.id ? ' active' : ''),
+        onclick: () => { entry.category = c.id; render(); openEditSheet(entry, isNew); } }, c.icon + ' ' + c.label);
+      chipWrap.appendChild(chip);
+    });
+    card0.appendChild(chipWrap);
+    body.appendChild(card0);
+
+    // Title
+    body.appendChild(el('div', { class: 'form-label' }, '基本情報'));
+    const card = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    card.appendChild(formField('タイトル', 'title', entry, 'text', '例: Google'));
+    if (entry.category !== 'memo' && entry.category !== 'card') {
+      card.appendChild(formField('ユーザー名', 'username', entry, 'text', 'メール / ユーザー名'));
+      card.appendChild(formPasswordField(entry));
+      card.appendChild(formField('URL', 'url', entry, 'url', 'example.com'));
+    }
+    if (entry.category === 'card') {
+      card.appendChild(formField('名義', 'cardHolder', entry, 'text', '例: TARO YAMADA'));
+      card.appendChild(formField('カード番号', 'cardNumber', entry, 'text', '0000000000000000'));
+      card.appendChild(formField('有効期限', 'cardExpiry', entry, 'text', 'MM/YY'));
+      card.appendChild(formField('CVV', 'cardCvv', entry, 'text', '000'));
+    }
+    body.appendChild(card);
+
+    // TOTP
+    if (entry.category === 'login') {
+      body.appendChild(el('div', { class: 'form-label' }, '2 段階認証 (TOTP)'));
+      const totpCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      totpCard.appendChild(formField('シークレット', 'totpSecret', entry, 'text', 'BASE32 文字列'));
+      body.appendChild(totpCard);
+    }
+
+    // Notes
+    body.appendChild(el('div', { class: 'form-label' }, 'メモ'));
+    const noteCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    const noteRow = el('div', { class: 'form-row', style: 'align-items:flex-start;' });
+    const ta = el('textarea', { rows: '4', placeholder: 'メモを入力...' });
+    ta.value = entry.notes || '';
+    ta.oninput = () => { entry.notes = ta.value; };
+    noteRow.appendChild(ta);
+    noteCard.appendChild(noteRow);
+    body.appendChild(noteCard);
+
+    // Tags
+    body.appendChild(el('div', { class: 'form-label' }, 'タグ（カンマ区切り）'));
+    const tagCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    const tagRow = el('div', { class: 'form-row' });
+    const tagInp = el('input', { type: 'text', placeholder: '仕事, 銀行, SNS' });
+    tagInp.value = (entry.tags||[]).join(', ');
+    tagInp.oninput = () => { entry.tags = tagInp.value.split(',').map(s => s.trim()).filter(Boolean); };
+    tagRow.appendChild(tagInp);
+    tagCard.appendChild(tagRow);
+    body.appendChild(tagCard);
+
+    // Favorite
+    const favCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    const favRow = el('div', { class: 'form-row' });
+    favRow.appendChild(el('span', { class: 'label', style: 'flex:1; width:auto;' }, 'お気に入り'));
+    const tg = el('button', { class: 'toggle' + (entry.favorite ? ' on' : ''),
+      onclick: () => { entry.favorite = !entry.favorite; tg.classList.toggle('on'); }});
+    favRow.appendChild(tg);
+    favCard.appendChild(favRow);
+    body.appendChild(favCard);
+
+    body.appendChild(el('div', { style: 'height:30px;' }));
+    sheet.appendChild(body);
+  } };
+  render();
+}
+
+function formField(label, key, entry, type, placeholder) {
+  const r = el('div', { class: 'form-row' });
+  r.appendChild(el('span', { class: 'label' }, label));
+  const inp = el('input', { type: type || 'text', placeholder: placeholder || '' });
+  inp.value = entry[key] || '';
+  inp.oninput = () => { entry[key] = inp.value; };
+  r.appendChild(inp);
+  return r;
+}
+function formPasswordField(entry) {
+  const r = el('div', { class: 'form-row' });
+  r.appendChild(el('span', { class: 'label' }, 'パスワード'));
+  const inp = el('input', { type: 'text', placeholder: 'パスワード', style: 'font-family:"SF Mono",Menlo,monospace;' });
+  inp.value = entry.password || '';
+  inp.oninput = () => { entry.password = inp.value; };
+  r.appendChild(inp);
+  const gen = el('button', { class: 'copy-btn', onclick: () => {
+    openGenSheet((pwd) => { entry.password = pwd; inp.value = pwd; });
+  }}, '生成');
+  r.appendChild(gen);
+  return r;
+}
+
+// ---------- Password Generator Sheet (modal) ----------
+function openGenSheet(onPick) {
+  const opts = { length: 20, upper: true, lower: true, num: true, sym: true, exclAmb: false, mode: 'random', words: 4 };
+  let current = generatePassword(opts);
+  const regen = () => {
+    if (opts.mode === 'random') current = generatePassword(opts);
+    else if (opts.mode === 'phrase') current = generatePassphrase(opts.words, '-');
+    else current = String(Math.floor(Math.random()*Math.pow(10, opts.length))).padStart(opts.length,'0');
+  };
+
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('パスワード生成', {
+      action: { label: '使用', onclick: () => { onPick(current); closeModal(); } }
+    }));
+    const body = el('div', { class: 'body' });
+    // chips for mode
+    const mc = el('div', { class: 'chips', style: 'padding:8px 16px;' });
+    [['random','ランダム'],['phrase','パスフレーズ'],['pin','PIN']].forEach(([id,label]) => {
+      mc.appendChild(el('button', { class: 'chip' + (opts.mode === id ? ' active':''),
+        onclick: () => { opts.mode = id; if (id === 'pin') { opts.length = 6; } regen(); rerender(); }}, label));
+    });
+    body.appendChild(mc);
+
+    // display
+    const disp = el('div', { class: 'generator-display' });
+    const pwd = el('div', { class: 'pwd' });
+    function paint() {
+      pwd.innerHTML = '';
+      for (const c of current) {
+        let cls = '';
+        if (/[A-Z]/.test(c)) cls = 'upper';
+        else if (/[0-9]/.test(c)) cls = 'num';
+        else if (/[^a-zA-Z]/.test(c)) cls = 'sym';
+        pwd.appendChild(el('span', { class: cls }, c));
+      }
+    }
+    paint();
+    disp.appendChild(pwd);
+    const sc = scorePassword(current);
+    const strBar = el('div', { style: 'margin: 6px 0 14px;' });
+    strBar.appendChild(el('span', { class: 'bar-mini b' + sc.score, style: 'display:inline-block; width:60px; height:6px; vertical-align:middle;' }));
+    strBar.appendChild(el('span', { style: 'margin-left:10px; font-weight:600; color:var(--ios-' + (sc.score >= 4 ? 'green' : sc.score >= 3 ? 'orange' : 'red') + ');' }, sc.label));
+    strBar.appendChild(el('span', { style: 'margin-left:6px; color:var(--label-tertiary); font-size:13px;' }, 'エントロピー ' + sc.bits + ' bit'));
+    disp.appendChild(strBar);
+    const acts = el('div', { class: 'gen-actions' });
+    acts.appendChild(el('button', { onclick: () => copyText(current) }, 'コピー'));
+    acts.appendChild(el('button', { class: 'secondary', onclick: () => { regen(); rerender(); }}, '↻ 再生成'));
+    disp.appendChild(acts);
+    body.appendChild(disp);
+
+    body.appendChild(el('div', { class: 'form-label' }, 'オプション'));
+    const lenCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    const sr = el('div', { class: 'slider-row' });
+    sr.appendChild(el('span', { class: 'label' }, '長さ'));
+    const range = el('input', { type: 'range', min: opts.mode === 'pin' ? 4 : 6, max: opts.mode === 'phrase' ? 8 : 64 });
+    range.value = opts.mode === 'phrase' ? opts.words : opts.length;
+    const valSpan = el('span', { class: 'val' }, range.value);
+    range.oninput = () => {
+      valSpan.textContent = range.value;
+      if (opts.mode === 'phrase') opts.words = +range.value;
+      else opts.length = +range.value;
+      regen(); rerender();
+    };
+    sr.appendChild(range); sr.appendChild(valSpan);
+    lenCard.appendChild(sr);
+    body.appendChild(lenCard);
+
+    if (opts.mode === 'random') {
+      const optsCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      [['upper','大文字 (A-Z)'],['lower','小文字 (a-z)'],['num','数字 (0-9)'],['sym','記号 (!@#$)'],['exclAmb','紛らわしい文字を除外']].forEach(([k,l]) => {
+        const r = el('div', { class: 'form-row' });
+        r.appendChild(el('span', { class: 'label', style: 'flex:1; width:auto;' }, l));
+        const tg = el('button', { class: 'toggle' + (opts[k] ? ' on' : ''),
+          onclick: () => { opts[k] = !opts[k]; tg.classList.toggle('on'); regen(); rerender(); }});
+        r.appendChild(tg);
+        optsCard.appendChild(r);
+      });
+      body.appendChild(optsCard);
+    }
+    body.appendChild(el('div', { style: 'height:40px;' }));
+    sheet.appendChild(body);
+  }};
+  function rerender() { closeModal(); openGenSheetWithOpts(opts, current, onPick); }
+  render();
+
+  // Wrap so we keep state across re-renders
+  function openGenSheetWithOpts(o, c, cb) {
+    Object.assign(opts, o);
+    current = c;
+    state.modal = { render: state.modal.render };
+    render();
+  }
+}
+
+// ---------- Generator tab ----------
+const genState = { length: 20, upper: true, lower: true, num: true, sym: true, exclAmb: false, mode: 'random', words: 4, current: '' };
+function regenTab() {
+  if (genState.mode === 'random') genState.current = generatePassword(genState);
+  else if (genState.mode === 'phrase') genState.current = generatePassphrase(genState.words, '-');
+  else genState.current = String(Math.floor(Math.random()*Math.pow(10, genState.length))).padStart(genState.length, '0');
+}
+if (!genState.current) regenTab();
+
+function renderGenerator() {
+  const w = el('div', { class: 'screen' });
+  const navbar = el('div', { class: 'navbar' });
+  navbar.appendChild(el('h1', { class: 'large' }, 'パスワード生成器'));
+  const mc = el('div', { class: 'chips' });
+  [['random','ランダム'],['phrase','パスフレーズ'],['pin','PIN']].forEach(([id,label]) => {
+    mc.appendChild(el('button', { class: 'chip' + (genState.mode === id ? ' active':''),
+      onclick: () => { genState.mode = id; if (id === 'pin') genState.length = 6; regenTab(); render(); }}, label));
+  });
+  navbar.appendChild(mc);
+  w.appendChild(navbar);
+
+  const body = el('div', { class: 'body' });
+
+  // display
+  const disp = el('div', { class: 'generator-display' });
+  const pwd = el('div', { class: 'pwd' });
+  for (const c of genState.current) {
+    let cls = '';
+    if (/[A-Z]/.test(c)) cls = 'upper';
+    else if (/[0-9]/.test(c)) cls = 'num';
+    else if (/[^a-zA-Z]/.test(c)) cls = 'sym';
+    pwd.appendChild(el('span', { class: cls }, c));
+  }
+  disp.appendChild(pwd);
+  const sc = scorePassword(genState.current);
+  const strBar = el('div', { style: 'margin: 6px 0 14px;' });
+  strBar.appendChild(el('span', { class: 'bar-mini b' + sc.score, style: 'display:inline-block; width:60px; height:6px; vertical-align:middle;' }));
+  strBar.appendChild(el('span', { style: 'margin-left:10px; font-weight:600; color:var(--ios-' + (sc.score >= 4 ? 'green' : sc.score >= 3 ? 'orange' : 'red') + ');' }, sc.label));
+  strBar.appendChild(el('span', { style: 'margin-left:6px; color:var(--label-tertiary); font-size:13px;' }, 'エントロピー ' + sc.bits + ' bit'));
+  disp.appendChild(strBar);
+  const acts = el('div', { class: 'gen-actions' });
+  acts.appendChild(el('button', { onclick: () => copyText(genState.current) }, 'コピー'));
+  acts.appendChild(el('button', { class: 'secondary', onclick: () => { regenTab(); render(); }}, '↻ 再生成'));
+  disp.appendChild(acts);
+  body.appendChild(disp);
+
+  // length
+  body.appendChild(el('div', { class: 'form-label' }, 'オプション'));
+  const lenCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+  const sr = el('div', { class: 'slider-row' });
+  sr.appendChild(el('span', { class: 'label' }, genState.mode === 'phrase' ? '単語数' : '長さ'));
+  const range = el('input', { type: 'range', min: genState.mode === 'pin' ? 4 : 6, max: genState.mode === 'phrase' ? 8 : 64 });
+  range.value = genState.mode === 'phrase' ? genState.words : genState.length;
+  const val = el('span', { class: 'val' }, range.value);
+  range.oninput = () => {
+    val.textContent = range.value;
+    if (genState.mode === 'phrase') genState.words = +range.value;
+    else genState.length = +range.value;
+    regenTab();
+    // partial update without full re-render to preserve focus
+    pwd.innerHTML = '';
+    for (const c of genState.current) {
+      let cls = '';
+      if (/[A-Z]/.test(c)) cls = 'upper';
+      else if (/[0-9]/.test(c)) cls = 'num';
+      else if (/[^a-zA-Z]/.test(c)) cls = 'sym';
+      pwd.appendChild(el('span', { class: cls }, c));
+    }
+    const sc2 = scorePassword(genState.current);
+    strBar.children[0].className = 'bar-mini b' + sc2.score;
+    strBar.children[0].style = 'display:inline-block; width:60px; height:6px; vertical-align:middle;';
+    strBar.children[1].textContent = sc2.label;
+    strBar.children[1].style.color = 'var(--ios-' + (sc2.score >= 4 ? 'green' : sc2.score >= 3 ? 'orange' : 'red') + ')';
+    strBar.children[1].style.marginLeft = '10px';
+    strBar.children[1].style.fontWeight = '600';
+    strBar.children[2].textContent = 'エントロピー ' + sc2.bits + ' bit';
+  };
+  sr.appendChild(range); sr.appendChild(val);
+  lenCard.appendChild(sr);
+  body.appendChild(lenCard);
+
+  if (genState.mode === 'random') {
+    const optsCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    [['upper','大文字 (A-Z)'],['lower','小文字 (a-z)'],['num','数字 (0-9)'],['sym','記号 (!@#$)'],['exclAmb','紛らわしい文字を除外']].forEach(([k,l]) => {
+      const r = el('div', { class: 'form-row' });
+      r.appendChild(el('span', { class: 'label', style: 'flex:1; width:auto;' }, l));
+      const tg = el('button', { class: 'toggle' + (genState[k] ? ' on' : ''),
+        onclick: () => { genState[k] = !genState[k]; regenTab(); render(); }});
+      r.appendChild(tg);
+      optsCard.appendChild(r);
+    });
+    body.appendChild(optsCard);
+  }
+  body.appendChild(el('div', { style: 'height:80px;' }));
+  w.appendChild(body);
+  return w;
+}
+
+// ---------- Audit ----------
+function renderAudit() {
+  const w = el('div', { class: 'screen' });
+  const navbar = el('div', { class: 'navbar' });
+  navbar.appendChild(el('h1', { class: 'large' }, 'セキュリティ監査'));
+  w.appendChild(navbar);
+
+  const body = el('div', { class: 'body' });
+  const a = auditEntries();
+  const sclass = a.score >= 80 ? 'good' : a.score >= 50 ? 'warn' : 'bad';
+  const card = el('div', { class: 'score-card ' + sclass });
+  card.appendChild(el('div', { class: 'label-top' }, '健康度スコア'));
+  card.appendChild(el('div', { class: 'score' }, String(a.score)));
+  card.appendChild(el('div', { class: 'label-bot' },
+    a.total === 0 ? 'エントリがありません' :
+    (a.weak.length + a.reuse.length + a.old.length === 0 ? 'すべて安全です ✓' : '改善の余地が ' + (a.weak.length + a.reuse.length + a.old.length) + ' 件あります')
+  ));
+  body.appendChild(card);
+
+  const sum = el('div', { class: 'audit-summary' });
+  sum.appendChild(el('div', { class: 'stat' }, el('div', { class: 'num bad' }, String(a.weak.length)), el('div', { class: 'lbl' }, '弱い')));
+  sum.appendChild(el('div', { class: 'stat' }, el('div', { class: 'num warn' }, String(a.reuse.length)), el('div', { class: 'lbl' }, '使い回し')));
+  sum.appendChild(el('div', { class: 'stat' }, el('div', { class: 'num warn' }, String(a.old.length)), el('div', { class: 'lbl' }, '古い')));
+  const ok = a.total - new Set([...a.weak, ...a.reuse, ...a.old].map(x => x.id)).size;
+  sum.appendChild(el('div', { class: 'stat' }, el('div', { class: 'num ok' }, String(Math.max(0, ok))), el('div', { class: 'lbl' }, '安全')));
+  body.appendChild(sum);
+
+  function section(title, list, badgeClass) {
+    if (!list.length) return;
+    body.appendChild(el('div', { class: 'section-header' }, title));
+    const lg = el('div', { class: 'list-group' });
+    list.forEach(e => {
+      const r = el('button', { class: 'list-row', onclick: () => openDetail(e.id) });
+      r.appendChild(el('div', { class: 'row-icon', style: 'background:' + entryColor(e) }, entryInitial(e)));
+      r.appendChild(el('div', { class: 'row-content' },
+        el('div', { class: 'row-title' }, e.title || '(無題)'),
+        el('div', { class: 'row-sub' }, entryDomain(e) || '')));
+      r.appendChild(el('span', { class: 'badge ' + badgeClass }, badgeClass === 'weak' ? '弱' : badgeClass === 'reuse' ? '重複' : '古い'));
+      r.innerHTML += '<svg class="chevron" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m1 1 5 5-5 5"/></svg>';
+      lg.appendChild(r);
+    });
+    body.appendChild(lg);
+  }
+  section('脆弱なパスワード', a.weak, 'weak');
+  section('使い回しパスワード', uniqueById(a.reuse), 'reuse');
+  section('古いパスワード（1年以上）', a.old, 'old');
+
+  // HIBP breach check section
+  body.appendChild(el('div', { class: 'section-header' }, '漏えいチェック'));
+  const hibpCard = el('div', { class: 'list-group' });
+  if (state.hibpResults && state.hibpResults.length) {
+    const breached = state.hibpResults.filter(r => r.count > 0);
+    const errored = state.hibpResults.filter(r => r.count < 0);
+    const summaryRow = el('div', { class: 'list-row', style: 'cursor:default;' });
+    summaryRow.appendChild(el('div', { class: 'row-content' },
+      el('div', { class: 'row-title' }, '前回チェック: ' + fmtRelative(state.hibpAt || Date.now())),
+      el('div', { class: 'row-sub' },
+        breached.length === 0 && errored.length === 0 ? '✓ 漏えいなし' :
+        (breached.length ? breached.length + ' 件で漏えい検出' : '') +
+        (errored.length ? (breached.length ? ' / ' : '') + errored.length + ' 件失敗' : '')
+      )
+    ));
+    hibpCard.appendChild(summaryRow);
+    breached.forEach(r => {
+      const e = state.data.entries.find(x => x.id === r.id);
+      if (!e) return;
+      const row = el('button', { class: 'list-row', onclick: () => openDetail(e.id) });
+      row.appendChild(el('div', { class: 'row-icon', style: 'background:' + entryColor(e) }, entryInitial(e)));
+      row.appendChild(el('div', { class: 'row-content' },
+        el('div', { class: 'row-title' }, e.title || '(無題)'),
+        el('div', { class: 'row-sub' }, '⚠ ' + r.count.toLocaleString() + ' 回データ漏えい')
+      ));
+      row.appendChild(el('span', { class: 'badge weak' }, '漏えい'));
+      row.innerHTML += '<svg class="chevron" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m1 1 5 5-5 5"/></svg>';
+      hibpCard.appendChild(row);
+    });
+  } else {
+    const r = el('div', { class: 'list-row', style: 'cursor:default;' });
+    r.appendChild(el('div', { class: 'row-content' },
+      el('div', { class: 'row-title' }, 'パスワード漏えいチェック'),
+      el('div', { class: 'row-sub' }, 'Have I Been Pwned のデータベースで漏えい歴を確認')
+    ));
+    hibpCard.appendChild(r);
+  }
+  body.appendChild(hibpCard);
+  body.appendChild(el('div', { style: 'padding: 12px 16px 0;' },
+    (() => {
+      const btn = el('button', { class: 'btn-secondary' },
+        state.hibpRunning ? '実行中... (' + (state.hibpProgress || 0) + '/' + (a.total || 0) + ')' : '漏えいチェックを実行'
+      );
+      btn.disabled = !!state.hibpRunning || a.total === 0;
+      btn.onclick = () => runHIBPAll();
+      return btn;
+    })()
+  ));
+  body.appendChild(el('div', { style: 'padding: 8px 16px 0; font-size:12px; color:var(--label-tertiary); text-align:center;' },
+    'k-Anonymity 方式: SHA-1 ハッシュの先頭5文字のみ送信。パスワード本体は送信されません。'
+  ));
+
+  if (a.total === 0) {
+    body.appendChild(renderEmpty('まだデータがありません', '保管庫タブからエントリを追加してください'));
+  }
+  body.appendChild(el('div', { style: 'height:80px;' }));
+  w.appendChild(body);
+  return w;
+}
+
+// Run HIBP check on all entries with passwords
+async function runHIBPAll() {
+  const ok = await confirm('Have I Been Pwned API へ k-anonymity 方式で問い合わせます（インターネット接続が必要）。続行しますか？');
+  if (!ok) return;
+  const entries = (state.data?.entries || []).filter(e => e.password && e.type !== 'memo' && e.type !== 'card');
+  state.hibpRunning = true;
+  state.hibpProgress = 0;
+  state.hibpResults = [];
+  render();
+  for (const e of entries) {
+    state.hibpProgress = (state.hibpProgress || 0) + 1;
+    render();
+    const r = await checkHIBP(e.password);
+    state.hibpResults.push({ id: e.id, count: r.count });
+  }
+  state.hibpRunning = false;
+  state.hibpAt = Date.now();
+  const breached = state.hibpResults.filter(r => r.count > 0).length;
+  toast(breached ? breached + ' 件で漏えいを検出' : '漏えいなし ✓', breached ? 'error' : 'success');
+  render();
+}
+function uniqueById(arr) { const s = new Set(); return arr.filter(x => s.has(x.id) ? false : (s.add(x.id), true)); }
+
+// ---------- Settings ----------
+function renderSettings() {
+  const w = el('div', { class: 'screen' });
+  const navbar = el('div', { class: 'navbar' });
+  navbar.appendChild(el('h1', { class: 'large' }, '設定'));
+  w.appendChild(navbar);
+
+  const body = el('div', { class: 'body' });
+
+  // Security
+  body.appendChild(el('div', { class: 'section-header' }, 'セキュリティ'));
+  const sec = el('div', { class: 'list-group' });
+  sec.appendChild(settingRow('自動ロック', autoLockLabel(state.settings.autoLockMin), () => openAutoLockPicker()));
+  sec.appendChild(settingRow('クリップボード自動消去', clipLabel(state.settings.clipboardClearSec), () => openClipPicker()));
+  sec.appendChild(settingToggle('プライバシースクリーン', 'privacyScreen'));
+  sec.appendChild(settingRow('マスターパスワード変更', '', () => openChangePasswordSheet()));
+  sec.appendChild(settingRow('Face ID で解錠', hasFaceID() ? '設定済み ✓' : '未設定', () => openFaceIDSettingsSheet()));
+  sec.appendChild(settingRow('リカバリーコード', hasRecovery() ? '設定済み ✓' : '未設定', () => openRecoverySettingsSheet()));
+  body.appendChild(sec);
+
+  // Backup
+  body.appendChild(el('div', { class: 'section-header' }, 'バックアップ'));
+  const bk = el('div', { class: 'list-group' });
+  bk.appendChild(settingRow('暗号化エクスポート', '', () => exportVault()));
+  bk.appendChild(settingRow('インポート (JSON / CSV)', '', () => importVault()));
+  body.appendChild(bk);
+
+  // Display
+  body.appendChild(el('div', { class: 'section-header' }, '表示') );
+  const disp = el('div', { class: 'list-group' });
+  disp.appendChild(settingRow('外観', themeLabel(state.settings.theme), () => openThemePicker()));
+  disp.appendChild(settingToggle('ハプティクス', 'haptics'));
+  body.appendChild(disp);
+
+  // App
+  body.appendChild(el('div', { class: 'section-header' }, 'アプリ'));
+  const app = el('div', { class: 'list-group' });
+  app.appendChild(settingRow('バージョン', VERSION, null));
+  app.appendChild(settingRow('保管庫を今すぐロック', '', () => lockApp()));
+  body.appendChild(app);
+
+  // Danger zone
+  body.appendChild(el('div', { class: 'section-header' }, '危険な操作'));
+  body.appendChild(el('div', { style: 'padding: 16px;' }, (() => {
+    const btn = el('button', { class: 'btn-danger' }, 'すべてのデータを削除');
+    btn.onclick = async () => {
+      const ok = await confirm('すべてのエントリと暗号化キーを削除します。元に戻せません。', true);
+      if (ok) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(SETTINGS_KEY);
+        state.unlocked = false;
+        state.masterKey = null;
+        state.data = null;
+        state.screen = 'setup';
+        state.settings = loadSettings();
+        render();
+      }
+    };
+    return btn;
+  })()));
+  body.appendChild(el('div', { style: 'height:80px;' }));
+  w.appendChild(body);
+  return w;
+}
+
+function settingRow(label, right, onclick) {
+  const r = el('button', { class: 'list-row setting-row', onclick: onclick || null });
+  if (!onclick) r.style.cursor = 'default';
+  r.appendChild(el('span', { class: 'row-content', style: 'font-size:17px;' }, label));
+  const rt = el('span', { class: 'right' }, right);
+  if (onclick) rt.innerHTML += '<svg class="chevron" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px;"><path d="m1 1 5 5-5 5"/></svg>';
+  r.appendChild(rt);
+  return r;
+}
+function settingToggle(label, key) {
+  const r = el('div', { class: 'list-row setting-row', style: 'cursor:default;' });
+  r.appendChild(el('span', { class: 'row-content', style: 'font-size:17px;' }, label));
+  const tg = el('button', { class: 'toggle' + (state.settings[key] ? ' on' : ''),
+    onclick: () => { state.settings[key] = !state.settings[key]; saveSettings(state.settings); tg.classList.toggle('on'); }});
+  r.appendChild(tg);
+  return r;
+}
+
+function autoLockLabel(min) {
+  if (min === 0) return '即時';
+  if (min < 1) return Math.round(min*60) + ' 秒';
+  if (min === 60) return '1 時間';
+  return min + ' 分';
+}
+function clipLabel(s) { return s === 0 ? '無効' : s + ' 秒'; }
+function themeLabel(t) { return ({auto:'システム設定に従う', light:'ライト', dark:'ダーク'})[t]; }
+
+function pickerSheet(title, options, current, onPick) {
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader(title, { cancelLabel: '完了' }));
+    const body = el('div', { class: 'body' });
+    const lg = el('div', { class: 'list-group', style: 'margin-top:16px;' });
+    options.forEach(([val, label]) => {
+      const r = el('button', { class: 'list-row', onclick: () => { onPick(val); closeModal(); }});
+      r.appendChild(el('span', { class: 'row-content', style: 'font-size:17px;' }, label));
+      if (val === current) r.appendChild(el('span', { style: 'color:var(--ios-blue); font-weight:600;' }, '✓'));
+      lg.appendChild(r);
+    });
+    body.appendChild(lg);
+    sheet.appendChild(body);
+  }};
+  render();
+}
+function openAutoLockPicker() {
+  pickerSheet('自動ロック', [
+    [0, '即時'], [0.083, '5 秒'], [0.5, '30 秒'], [1, '1 分'], [5, '5 分'], [15, '15 分'], [60, '1 時間']
+  ], state.settings.autoLockMin, v => { state.settings.autoLockMin = v; saveSettings(state.settings); resetLockTimer(); });
+}
+function openClipPicker() {
+  pickerSheet('クリップボード自動消去', [
+    [0, '無効'], [10, '10 秒'], [30, '30 秒'], [60, '1 分'], [180, '3 分']
+  ], state.settings.clipboardClearSec, v => { state.settings.clipboardClearSec = v; saveSettings(state.settings); });
+}
+function openThemePicker() {
+  pickerSheet('外観', [
+    ['auto', 'システム設定に従う'], ['light', 'ライト'], ['dark', 'ダーク']
+  ], state.settings.theme, v => { state.settings.theme = v; saveSettings(state.settings); });
+}
+
+// ---------- Change Password ----------
+function openChangePasswordSheet() {
+  const fields = { cur: '', new1: '', new2: '' };
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('マスターパスワード変更', {
+      action: { label: '完了', onclick: async () => {
+        if (!fields.cur || !fields.new1) { notify('入力エラー', 'すべて入力してください'); return; }
+        if (fields.new1.length < 8) { notify('入力エラー', '新しいパスワードは8文字以上'); return; }
+        if (fields.new1 !== fields.new2) { notify('入力エラー', '新しいパスワードが一致しません'); return; }
+        const blob = loadEncrypted();
+        try {
+          const salt = new Uint8Array(b64ToBuf(blob.salt));
+          await deriveKey(fields.cur, salt).then(k => decryptVault(k, blob));
+        } catch(e) { notify('エラー', '現在のパスワードが間違っています'); return; }
+        const newSalt = crypto.getRandomValues(new Uint8Array(16));
+        const newKey = await deriveKey(fields.new1, newSalt);
+        state.masterKey = newKey;
+        state.saltB64 = bufToB64(newSalt);
+        await persistVault();
+        closeModal();
+        toast('変更しました', 'success');
+      }}
+    }));
+    const body = el('div', { class: 'body' });
+    const card = el('div', { class: 'form-card', style: 'margin:16px;' });
+    [['cur','現在のパスワード'],['new1','新しいパスワード'],['new2','もう一度']].forEach(([k,l]) => {
+      const r = el('div', { class: 'form-row' });
+      r.appendChild(el('span', { class: 'label' }, l));
+      const i = el('input', { type: 'password' });
+      i.oninput = () => { fields[k] = i.value; };
+      r.appendChild(i);
+      card.appendChild(r);
+    });
+    body.appendChild(card);
+    sheet.appendChild(body);
+  }};
+  render();
+}
+
+
+// ---------- Face ID Settings Sheet ----------
+function openFaceIDSettingsSheet() {
+  isWebAuthnSupported().then(supported => {
+    state.modal = { render: (sheet) => {
+      sheet.appendChild(renderModalHeader('Face ID で解錠'));
+      const body = el('div', { class: 'body' });
+      body.appendChild(el('div', { style: 'padding:16px; color:var(--label-secondary); font-size:14px; line-height:1.5;' },
+        el('strong', {}, 'Face ID 解錠とは:'),
+        el('div', { style: 'margin:6px 0;' }, 'マスターパスワードの代わりに Face ID（または Touch ID）で保管庫を解錠できます。'),
+        el('strong', { style: 'color:var(--ios-blue);' }, '仕組み:'),
+        el('div', { style: 'margin:6px 0;' }, 'iPhone のセキュアエンクレーブに登録された Passkey でマスターパスワードを暗号化保管。Apple のサーバーやインターネットにデータは送信されません。'),
+        el('strong', { style: 'color:var(--ios-red);' }, '注意:'),
+        el('div', { style: 'margin:6px 0;' }, 'Safari の閲覧データを全削除すると Face ID 登録も消えます。マスターパスワードは引き続き必要なので忘れないでください。')
+      ));
+      if (!supported) {
+        body.appendChild(el('div', { style: 'padding:16px; color:var(--ios-red); text-align:center;' },
+          'この端末・ブラウザは Face ID（WebAuthn）に対応していません。'));
+      } else if (hasFaceID()) {
+        const card = el('div', { class: 'list-group' });
+        card.appendChild(settingRow('状態', '✓ 設定済み', null));
+        const dis = el('button', { class: 'list-row', onclick: async () => {
+          const ok = await confirm('Face ID 解錠を無効にしますか？マスターパスワード入力に戻ります。', true);
+          if (ok) { disableFaceID(); toast('無効にしました'); closeModal(); render(); }
+        }});
+        dis.appendChild(el('span', { class: 'row-content', style: 'color:var(--ios-red); font-size:17px;' }, 'Face ID 解錠を無効にする'));
+        card.appendChild(dis);
+        body.appendChild(card);
+      } else {
+        body.appendChild(el('div', { style: 'padding:16px;' },
+          (() => { const b = el('button', { class: 'btn-primary' }, 'Face ID で解錠を有効にする');
+            b.onclick = () => { closeModal(); openSetupFaceIDSheet(); };
+            return b; })()
+        ));
+      }
+      body.appendChild(el('div', { style: 'height:60px;' }));
+      sheet.appendChild(body);
+    }};
+    render();
+  });
+}
+function openSetupFaceIDSheet() {
+  let masterPw = '';
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('Face ID 登録'));
+    const body = el('div', { class: 'body' });
+    body.appendChild(el('div', { style: 'padding:16px; font-size:14px; color:var(--label-secondary); line-height:1.5;' },
+      '本人確認のためマスターパスワードを入力してください。完了後、Face ID プロンプトが表示されます。'));
+    const card = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+    const r = el('div', { class: 'form-row' });
+    r.appendChild(el('span', { class: 'label' }, 'パスワード'));
+    const inp = el('input', { type: 'password', placeholder: 'マスターパスワード' });
+    inp.oninput = () => { masterPw = inp.value; };
+    r.appendChild(inp);
+    card.appendChild(r);
+    body.appendChild(card);
+    body.appendChild(el('div', { style: 'padding:16px;' },
+      (() => { const b = el('button', { class: 'btn-primary' }, '登録');
+        b.onclick = async () => {
+          if (!masterPw) { notify('入力エラー','パスワードを入力'); return; }
+          // Verify master pw
+          try {
+            const blob = loadEncrypted();
+            const salt = new Uint8Array(b64ToBuf(blob.salt));
+            const key = await deriveKey(masterPw, salt);
+            await decryptVault(key, { iv: blob.iv, ct: blob.ct });
+          } catch(e) { notify('エラー','パスワードが間違っています'); return; }
+          b.disabled = true; b.textContent = 'Face ID プロンプト表示中...';
+          try {
+            await registerFaceID(masterPw);
+            closeModal();
+            toast('Face ID で解錠できるようになりました ✓','success');
+            render();
+          } catch(e) {
+            notify('エラー', 'Face ID 登録失敗: ' + e.message);
+            b.disabled = false; b.textContent = '登録';
+          }
+        };
+        return b; })()
+    ));
+    body.appendChild(el('div', { style: 'height:40px;' }));
+    sheet.appendChild(body);
+  }};
+  render();
+}
+
+// ---------- Recovery Code Settings Sheet (UI) ----------
+function openRecoverySettingsSheet() {
+  const has = hasRecovery();
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('リカバリーコード'));
+    const body = el('div', { class: 'body' });
+    body.appendChild(el('div', { style: 'padding:16px; color:var(--label-secondary); font-size:14px; line-height:1.5;' },
+      el('strong', {}, 'リカバリーコードとは:'),
+      el('div', { style: 'margin:6px 0;' }, '12 個の単語からなるバックアップコードです。マスターパスワードを忘れた場合、このコードで復旧できます。'),
+      el('strong', { style: 'color:var(--ios-red);' }, '注意:'),
+      el('div', { style: 'margin:6px 0;' }, '紙に書き留めて安全な場所に保管してください。コードを盗まれると、保管庫の中身を読み取られる可能性があります。')
+    ));
+    if (has) {
+      const card = el('div', { class: 'list-group' });
+      card.appendChild(settingRow('状態', '✓ 設定済み', null));
+      const regen = el('button', { class: 'list-row', onclick: () => { closeModal(); openSetupRecoverySheet(true); }});
+      regen.appendChild(el('span', { class: 'row-content', style: 'color:var(--ios-blue); font-size:17px;' }, 'リカバリーコードを再生成'));
+      card.appendChild(regen);
+      const dis = el('button', { class: 'list-row', onclick: async () => {
+        const ok = await confirm('リカバリーコードを削除しますか？マスターパスワードを忘れると復旧できなくなります。', true);
+        if (ok) { disableRecovery(); toast('削除しました'); closeModal(); render(); }
+      }});
+      dis.appendChild(el('span', { class: 'row-content', style: 'color:var(--ios-red); font-size:17px;' }, 'リカバリーコードを削除'));
+      card.appendChild(dis);
+      body.appendChild(card);
+    } else {
+      body.appendChild(el('div', { style: 'padding:16px;' },
+        (() => { const b = el('button', { class: 'btn-primary' }, 'リカバリーコードを生成');
+          b.onclick = () => { closeModal(); openSetupRecoverySheet(false); };
+          return b; })()
+      ));
+    }
+    body.appendChild(el('div', { style: 'height:60px;' }));
+    sheet.appendChild(body);
+  }};
+  render();
+}
+
+// Two-step: 1) ask master pw, 2) show phrase
+function openSetupRecoverySheet(isRegen) {
+  let step = 1;
+  let masterPw = '';
+  let phrase = '';
+  let confirmed = false;
+  const renderSheet = (sheet) => {
+    sheet.appendChild(renderModalHeader(isRegen ? 'リカバリーコード再生成' : 'リカバリーコード生成'));
+    const body = el('div', { class: 'body' });
+    if (step === 1) {
+      body.appendChild(el('div', { style: 'padding:16px; font-size:14px; color:var(--label-secondary); line-height:1.5;' },
+        '本人確認のためマスターパスワードを入力してください'));
+      const card = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      const r = el('div', { class: 'form-row' });
+      r.appendChild(el('span', { class: 'label' }, 'パスワード'));
+      const inp = el('input', { type: 'password', placeholder: 'マスターパスワード' });
+      inp.oninput = () => { masterPw = inp.value; };
+      r.appendChild(inp);
+      card.appendChild(r);
+      body.appendChild(card);
+      body.appendChild(el('div', { style: 'padding:16px;' },
+        (() => { const b = el('button', { class: 'btn-primary' }, '次へ');
+          b.onclick = async () => {
+            if (!masterPw) { notify('入力エラー','パスワードを入力してください'); return; }
+            try {
+              const blob = loadEncrypted();
+              const salt = new Uint8Array(b64ToBuf(blob.salt));
+              const key = await deriveKey(masterPw, salt);
+              await decryptVault(key, { iv: blob.iv, ct: blob.ct });
+            } catch(e) { notify('エラー','パスワードが間違っています'); return; }
+            phrase = generateRecoveryPhrase(12);
+            await enableRecovery(masterPw);
+            step = 2; closeModal(); openSheetWith(renderSheet);
+          };
+          return b; })()
+      ));
+    } else if (step === 2) {
+      body.appendChild(el('div', { style: 'padding:16px 16px 8px; font-weight:600; text-align:center; font-size:16px;' },
+        '以下の 12 単語を順番通りに保管してください'));
+      const grid = el('div', { style: 'margin:8px 16px; background:var(--bg-elev); border-radius:12px; padding:14px; display:grid; grid-template-columns: repeat(2, 1fr); gap:6px 12px;' });
+      phrase.split(' ').forEach((w, i) => {
+        const item = el('div', { style: 'display:flex; align-items:center; gap:8px; padding:6px 8px;' });
+        item.appendChild(el('span', { style: 'color:var(--label-tertiary); font-size:13px; min-width:22px;' }, String(i+1) + '.'));
+        item.appendChild(el('span', { style: 'font-family:"SF Mono",Menlo,monospace; font-size:15px; font-weight:500;' }, w));
+        grid.appendChild(item);
+      });
+      body.appendChild(grid);
+      body.appendChild(el('div', { style: 'padding:8px 16px;' },
+        (() => { const b = el('button', { class: 'btn-secondary' }, 'コピー');
+          b.onclick = () => copyText(phrase); return b; })()
+      ));
+      body.appendChild(el('div', { style: 'padding: 16px; color:var(--ios-red); font-size:13px; text-align:center;' },
+        '⚠ このコードは一度しか表示されません。今すぐ書き留めてください。'));
+      const confCard = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      const cr = el('div', { class: 'form-row' });
+      cr.appendChild(el('span', { class: 'label', style: 'flex:1; width:auto; font-size:15px;' }, '保管しました'));
+      const tg = el('button', { class: 'toggle' });
+      tg.onclick = () => { confirmed = !confirmed; tg.classList.toggle('on'); closeModal(); openSheetWith(renderSheet); };
+      if (confirmed) tg.classList.add('on');
+      cr.appendChild(tg);
+      confCard.appendChild(cr);
+      body.appendChild(confCard);
+      body.appendChild(el('div', { style: 'padding:16px;' },
+        (() => { const b = el('button', { class: 'btn-primary' }, '完了');
+          b.disabled = !confirmed;
+          b.onclick = () => { closeModal(); toast('リカバリーコードを保存しました','success'); };
+          return b; })()
+      ));
+    }
+    body.appendChild(el('div', { style: 'height:40px;' }));
+    sheet.appendChild(body);
+  };
+  function openSheetWith(rfn) { state.modal = { render: rfn }; render(); }
+  openSheetWith(renderSheet);
+}
+
+// Recovery flow on Lock screen
+function openRecoverySheet() {
+  let phraseInput = '';
+  let newPw1 = '', newPw2 = '';
+  let step = 1;
+  const renderSheet = (sheet) => {
+    sheet.appendChild(renderModalHeader('リカバリーコードで復旧'));
+    const body = el('div', { class: 'body' });
+    if (step === 1) {
+      body.appendChild(el('div', { style: 'padding:16px; font-size:14px; color:var(--label-secondary); line-height:1.5;' },
+        '12 個の単語をスペース区切りで入力してください'));
+      const card = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      const r = el('div', { class: 'form-row', style: 'align-items:flex-start;' });
+      const ta = el('textarea', { rows: '4', placeholder: 'apple acorn ...', style: 'font-family:"SF Mono",Menlo,monospace;' });
+      ta.oninput = () => { phraseInput = ta.value; };
+      r.appendChild(ta);
+      card.appendChild(r);
+      body.appendChild(card);
+      body.appendChild(el('div', { style: 'padding:16px;' },
+        (() => { const b = el('button', { class: 'btn-primary' }, '復号して新しいマスターパスワードを設定');
+          b.onclick = async () => {
+            const v = validatePhrase(phraseInput);
+            if (!v.valid) { notify('入力エラー', v.reason); return; }
+            try {
+              const masterPw = await recoverWithPhrase(phraseInput);
+              window._recoveredMasterPw = masterPw;
+              step = 2; closeModal(); state.modal = { render: renderSheet }; render();
+            } catch(e) { notify('エラー','リカバリーコードが間違っているか、データが破損しています'); }
+          };
+          return b; })()
+      ));
+    } else if (step === 2) {
+      body.appendChild(el('div', { style: 'padding:16px; font-size:14px; color:var(--ios-green); line-height:1.5;' },
+        '✓ 復号に成功しました。新しいマスターパスワードを設定してください。'));
+      const card = el('div', { class: 'form-card', style: 'margin:0 16px 16px;' });
+      [['新しいパスワード', v => newPw1 = v], ['もう一度', v => newPw2 = v]].forEach(([l, fn]) => {
+        const r = el('div', { class: 'form-row' });
+        r.appendChild(el('span', { class: 'label' }, l));
+        const i = el('input', { type: 'password' });
+        i.oninput = () => fn(i.value);
+        r.appendChild(i);
+        card.appendChild(r);
+      });
+      body.appendChild(card);
+      body.appendChild(el('div', { style: 'padding:16px;' },
+        (() => { const b = el('button', { class: 'btn-primary' }, '保管庫を解錠');
+          b.onclick = async () => {
+            if (newPw1.length < 8) { notify('入力エラー','8文字以上'); return; }
+            if (newPw1 !== newPw2) { notify('入力エラー','一致しません'); return; }
+            const oldPw = window._recoveredMasterPw;
+            try {
+              const blob = loadEncrypted();
+              const salt = new Uint8Array(b64ToBuf(blob.salt));
+              const key = await deriveKey(oldPw, salt);
+              const data = await decryptVault(key, { iv: blob.iv, ct: blob.ct });
+              state.masterKey = key;
+              state.saltB64 = blob.salt;
+              state.data = data;
+              state.unlocked = true;
+              const newSalt = crypto.getRandomValues(new Uint8Array(16));
+              const newKey = await deriveKey(newPw1, newSalt);
+              state.masterKey = newKey;
+              state.saltB64 = bufToB64(newSalt);
+              await enableRecovery(newPw1);
+              await persistVault();
+              window._recoveredMasterPw = null;
+              state.screen = 'main';
+              closeModal();
+              resetLockTimer();
+              render();
+              toast('解錠しました。マスターパスワードを更新済み。', 'success');
+            } catch(e) {
+              notify('エラー','解錠に失敗しました: ' + e.message);
+            }
+          };
+          return b; })()
+      ));
+    }
+    body.appendChild(el('div', { style: 'height:40px;' }));
+    sheet.appendChild(body);
+  };
+  state.modal = { render: renderSheet };
+  render();
+}
+
+// ---------- Export / Import ----------
+async function exportVault() {
+  const pwd = await promptInput('エクスポート用パスワード', 'バックアップを暗号化するパスワード（マスターパスワードとは別でも可）', 'password');
+  if (!pwd) return;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(pwd, salt);
+  const blob = await encryptVault(key, state.data);
+  const out = {
+    app: 'SecureVault', version: VERSION,
+    salt: bufToB64(salt), iv: blob.iv, ct: blob.ct, iter: PBKDF2_ITER,
+    exportedAt: Date.now()
+  };
+  const s = JSON.stringify(out, null, 2);
+  const url = URL.createObjectURL(new Blob([s], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'securevault-backup-' + new Date().toISOString().replace(/[:.]/g,'-').slice(0,19) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('エクスポートしました', 'success');
+}
+
+// ---------- CSV parser (RFC 4180 compatible) ----------
+function parseCSV(text) {
+  // Strip BOM
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let cur = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i+1] === '"') { field += '"'; i++; }
+        else inQ = false;
+      } else {
+        field += c;
+      }
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { cur.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        cur.push(field); field = '';
+        if (cur.length > 1 || cur[0] !== '') rows.push(cur);
+        cur = [];
+      } else field += c;
+    }
+  }
+  if (field || cur.length) { cur.push(field); rows.push(cur); }
+  return rows;
+}
+
+// Map common header names to our fields
+function mapCsvHeaders(headers) {
+  const norm = headers.map(h => (h||'').toString().trim().toLowerCase());
+  const mapping = {};
+  const find = (...names) => {
+    for (const n of names) {
+      const i = norm.indexOf(n.toLowerCase());
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  // Title / name
+  mapping.title = find('title','name','サイト名','サイト','ウェブサイト','site','website name','item name');
+  // URL
+  mapping.url = find('url','website','web site','site url','login url','urls','ウェブサイト','サイトurl');
+  // Username
+  mapping.username = find('username','user','user name','login','login_username','user_name','email','e-mail','ユーザー名','メール','メールアドレス','login username');
+  // Password
+  mapping.password = find('password','pass','login_password','passphrase','パスワード');
+  // Notes
+  mapping.notes = find('notes','memo','note','comment','extra','メモ','備考','notes (optional)');
+  // TOTP
+  mapping.totpSecret = find('totp','otpauth','2fa','authenticator','otp secret','totp secret');
+  // Type / Category
+  mapping.category = find('type','category','カテゴリ','種類');
+  return mapping;
+}
+
+function csvRowsToEntries(rows) {
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  const map = mapCsvHeaders(headers);
+  if (map.title < 0 && map.username < 0 && map.password < 0) {
+    throw new Error('CSV ヘッダーを認識できません');
+  }
+  const entries = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || !r.length || r.every(c => !c)) continue;
+    const e = newEntry('login');
+    if (map.title >= 0) e.title = (r[map.title] || '').trim();
+    if (map.url >= 0) e.url = (r[map.url] || '').trim();
+    if (map.username >= 0) e.username = (r[map.username] || '').trim();
+    if (map.password >= 0) e.password = (r[map.password] || '').trim();
+    if (map.notes >= 0) e.notes = (r[map.notes] || '').trim();
+    if (map.totpSecret >= 0) {
+      let s = (r[map.totpSecret] || '').trim();
+      // Extract from otpauth:// URL if needed
+      const m = s.match(/secret=([A-Z2-7]+)/i);
+      if (m) s = m[1];
+      e.totpSecret = s;
+    }
+    // Fallback: try to derive title from URL if missing
+    if (!e.title && e.url) {
+      try { e.title = new URL(e.url.startsWith('http') ? e.url : 'https://' + e.url).hostname.replace(/^www\./,''); }
+      catch { e.title = e.url; }
+    }
+    if (!e.title && e.username) e.title = e.username;
+    if (!e.title) e.title = '(無題)';
+    e.category = 'login';
+    entries.push(e);
+  }
+  return entries;
+}
+
+async function importVault() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'application/json,text/csv,.json,.csv,.txt';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const text = await f.text();
+    // Detect format: JSON if starts with { after trimming
+    const trimmed = text.trimStart();
+    if (trimmed.startsWith('{')) {
+      // JSON path (existing behavior)
+      let data;
+      try { data = JSON.parse(text); } catch { notify('エラー', 'JSON として読めません'); return; }
+      if (!data.iv || !data.ct || !data.salt) { notify('エラー', 'バックアップファイルではありません'); return; }
+      const pwd = await promptInput('インポート用パスワード', 'バックアップ作成時のパスワード', 'password');
+      if (!pwd) return;
+      try {
+        const salt = new Uint8Array(b64ToBuf(data.salt));
+        const key = await deriveKey(pwd, salt);
+        const decrypted = await decryptVault(key, { iv: data.iv, ct: data.ct });
+        const merge = await showAlert({
+          title: 'インポート方法', message: decrypted.entries.length + ' 件のエントリ',
+          buttons: [
+            { label: 'キャンセル', value: null },
+            { label: '統合', value: 'merge' },
+            { label: '上書き', value: 'replace', destructive: true, bold: true }
+          ]
+        });
+        if (!merge) return;
+        if (merge === 'replace') state.data = decrypted;
+        else decrypted.entries.forEach(e => { if (!state.data.entries.find(x => x.id === e.id)) state.data.entries.push(e); });
+        await persistVault();
+        render();
+        toast('インポート完了: ' + decrypted.entries.length + ' 件', 'success');
+      } catch (e) { notify('エラー', '復号できません'); }
+    } else {
+      // CSV path
+      let entries;
+      try {
+        const rows = parseCSV(text);
+        entries = csvRowsToEntries(rows);
+      } catch(e) { notify('エラー', 'CSV解析失敗: ' + e.message); return; }
+      if (!entries.length) { notify('情報','インポート可能なデータがありません'); return; }
+      // Preview sheet
+      openCsvPreviewSheet(entries);
+    }
+  };
+  inp.click();
+}
+
+function openCsvPreviewSheet(entries) {
+  state.modal = { render: (sheet) => {
+    sheet.appendChild(renderModalHeader('CSV インポート', {
+      action: { label: 'インポート', onclick: async () => {
+        // Filter entries marked for import
+        const toImport = entries.filter(e => !e._skip);
+        if (!toImport.length) { notify('情報','選択されたエントリがありません'); return; }
+        const merge = await showAlert({
+          title: 'インポート方法', message: toImport.length + ' 件',
+          buttons: [
+            { label: 'キャンセル', value: null },
+            { label: '追加 (推奨)', value: 'merge', bold: true },
+            { label: '上書き', value: 'replace', destructive: true }
+          ]
+        });
+        if (!merge) return;
+        if (merge === 'replace') state.data.entries = [];
+        // Generate fresh IDs to avoid collisions
+        toImport.forEach(e => {
+          e.id = 'e' + Date.now() + Math.floor(Math.random() * 100000);
+          state.data.entries.push(e);
+        });
+        await persistVault();
+        closeModal();
+        render();
+        toast('インポート完了: ' + toImport.length + ' 件', 'success');
+      }}
+    }));
+    const body = el('div', { class: 'body' });
+    body.appendChild(el('div', { style: 'padding:16px; color:var(--label-secondary); font-size:14px;' },
+      entries.length + ' 件のエントリを検出しました。確認してインポートしてください。'));
+    const lg = el('div', { class: 'list-group' });
+    entries.forEach((e, idx) => {
+      const r = el('div', { class: 'list-row', style: 'cursor:pointer;' });
+      r.onclick = () => { e._skip = !e._skip; render(); state.modal.render(sheet); /* re-render */ };
+      const icon = el('div', { class: 'row-icon', style: 'background:' + entryColor(e) + (e._skip ? '; opacity:0.3' : '') }, entryInitial(e));
+      r.appendChild(icon);
+      const content = el('div', { class: 'row-content', style: e._skip ? 'opacity:0.4;' : '' });
+      content.appendChild(el('div', { class: 'row-title' }, e.title || '(無題)'));
+      const subParts = [];
+      if (e.username) subParts.push(e.username);
+      if (e.url) subParts.push(entryDomain(e));
+      content.appendChild(el('div', { class: 'row-sub' }, subParts.join(' • ') || '—'));
+      r.appendChild(content);
+      r.appendChild(el('span', { style: 'font-size:13px; color:' + (e._skip ? 'var(--ios-red)' : 'var(--ios-green)') + ';' },
+        e._skip ? '除外' : '✓'));
+      lg.appendChild(r);
+    });
+    body.appendChild(lg);
+    body.appendChild(el('div', { style: 'padding:8px 16px; font-size:12px; color:var(--label-tertiary); text-align:center;' },
+      '行をタップすると除外/取り込みを切り替えられます'));
+    body.appendChild(el('div', { style: 'height:60px;' }));
+    sheet.appendChild(body);
+  }};
+  render();
+}
+
+function promptInput(title, message, type = 'text') {
+  return new Promise(resolve => {
+    let val = '';
+    state.alert = {
+      title, message,
+      buttons: [
+        { label: 'キャンセル', value: null, click: () => { state.alert = null; render(); resolve(null); } },
+        { label: 'OK', value: true, bold: true, click: () => { state.alert = null; render(); resolve(val); } }
+      ]
+    };
+    render();
+    setTimeout(() => {
+      const al = $('.alert');
+      if (!al) return;
+      const inp = document.createElement('input');
+      inp.type = type;
+      inp.style.cssText = 'width:90%; padding:8px 10px; margin:8px auto 0; display:block; font-size:15px; border:0.5px solid var(--separator); border-radius:8px; background:var(--bg-elev); color:var(--label); outline:none;';
+      al.querySelector('.alert-body').appendChild(inp);
+      inp.oninput = () => { val = inp.value; };
+      inp.focus();
+      inp.onkeydown = e => {
+        if (e.key === 'Enter') { state.alert = null; render(); resolve(val); }
+      };
+    }, 50);
+  });
+}
+
+// ---------- Edit screen ----------
+function renderEdit() {
+  state.screen = 'main';
+  return renderMain();
+}
+
+// Init
+async function init() {
+  applyTheme();
+  const blob = loadEncrypted();
+  if (!blob) state.screen = 'setup';
+  else state.screen = 'lock';
+  render();
+}
+
+if (typeof window !== 'undefined') {
+  window.SecureVault = {
+    state, render, init, lockApp,
+    deriveKey, encryptVault, decryptVault,
+    generatePassword, generatePassphrase, scorePassword,
+    totp, base32ToBytes,
+    persistVault, loadEncrypted, saveEncrypted,
+    auditEntries, newEntry, newVault,
+    bufToB64, b64ToBuf,
+    sha1Hex, checkHIBP,
+    RECOVERY_WORDS, generateRecoveryPhrase, normalizePhrase, validatePhrase,
+    enableRecovery, recoverWithPhrase, disableRecovery, hasRecovery,
+    runHIBPAll,
+    isWebAuthnSupported, registerFaceID, unlockWithFaceID, disableFaceID, hasFaceID,
+    parseCSV, csvRowsToEntries, mapCsvHeaders
+  };
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+</script>
+</body>
+</html>
